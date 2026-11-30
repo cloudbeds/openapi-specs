@@ -289,12 +289,24 @@ paths:
           in: query
           description: >-
             Invoice currency to convert every transaction into. Each transaction's amount is
-            converted to this currency using the property's current exchange rate and returned in
-            the display* fields; the original amount and currency are also returned. When omitted,
-            no conversion is applied.
+            converted to this currency using exchangeRate when given, else the property's current
+            exchange rate, and returned in the display* fields; the original amount and currency are
+            also returned. When omitted, no conversion is applied.
           required: false
           schema:
             type: string
+        - name: exchangeRate
+          in: query
+          description: >-
+            Exchange rate the invoice will be issued at, as 1 unit of the property currency = exchangeRate
+            units of `currency`, with at most 10 decimals. Replaces the property's configured rate in the
+            display* fields. Only for an invoice in a currency other than the property currency. Omit to use
+            the property's configured rate.
+            Rejected with errorCode EXCHANGE_RATE_NOT_ACCEPTED unless the property has INVOICE_EXCHANGE_RATE on
+            /property/features.
+          required: false
+          schema:
+            type: number
 
       responses:
         '200':
@@ -1804,6 +1816,8 @@ paths:
         `MULTI_INVOICE_PAYMENT_ALLOCATION` is false when a payment's receipt may be allocated to one invoice
         only; the receipt endpoint then rejects allocations that span several invoices, so payment forms must
         not offer them.
+        `INVOICE_EXCHANGE_RATE` is true when the property may enter its own exchange rate for an invoice in
+        another currency (`exchangeRate`); the invoice endpoints reject the field otherwise.
       operationId: getPropertyFeatures
       security:
         - bearerAuth: [ ]
@@ -1829,6 +1843,7 @@ paths:
                   HAS_LEGACY_INVOICES: false
                   INVOICE_REPLACES_RECEIPTS: false
                   MULTI_INVOICE_PAYMENT_ALLOCATION: true
+                  INVOICE_EXCHANGE_RATE: false
   "/fiscal-document/v1/fiscal-documents/rules":
     get:
       summary: Get document creation rules for a given document kind
@@ -2307,6 +2322,43 @@ paths:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
 
+  /fiscal-document/v1/fiscalization/providers/{providerId}/linkable-registrations:
+    get:
+      tags: [Fiscal Connection Config]
+      summary: List the tax registrations a new connection may link to
+      description: >-
+        Tax entities in the provider's country that another property in the caller's token already
+        holds, so the registration step can offer them instead of registering the tax id again.
+        Empty for providers other than Invopop and for tokens listing no other property; partner
+        tokens never link.
+      operationId: listLinkableRegistrations
+      parameters:
+        - $ref: '#/components/parameters/propertyIdHeader'
+        - name: providerId
+          in: path
+          required: true
+          schema: {type: string}
+          description: Catalogue provider id of the connection being set up (e.g. `invopop-pt`).
+        - name: taxId
+          in: query
+          required: false
+          schema: {type: string}
+          description: >-
+            Tax id typed in the form. Narrows the list to the entity with that canonical tax id and
+            sets `registeredElsewhere` when it is registered out of the caller's reach.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkableRegistrationsResponse'
+        '404':
+          $ref: '#/components/responses/404'
+      security:
+        - bearerAuth: [ ]
+        - oauth2: [ read:reservation ]
+
   /fiscal-document/v1/fiscalization/connections:
     get:
       tags: [Fiscal Connection Config]
@@ -2347,6 +2399,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnection'
+        '400':
+          $ref: "#/components/responses/400"
         '409':
           description: Provider already connected
       security:
@@ -2448,7 +2502,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/FiscalConnection'
         '400':
-          $ref: '#/components/responses/400'
+          description: |
+            The connection is not VERIFYING, the OAuth-handoff consent ticket is missing or has expired, or the
+            connection has not completed the required onboarding steps that prove control of its tax registration
+            with the provider, such as the tax portal credentials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '403':
           $ref: '#/components/responses/403'
         '404':
@@ -2798,7 +2859,16 @@ paths:
     get:
       tags: [Fiscal Connection Config]
       summary: Get section configuration
-      description: Returns the current configuration for the given section, reading from the same data sources as the legacy endpoints.
+      description: |
+        Returns the current configuration for the given section, reading from the same data sources as the legacy endpoints.
+
+        The series section returns the connection's own series under `series` (each with documentKind, documentType,
+        seriesName, validationCode, active). When the country's seriesOptions.allowExistingSeries is true and the
+        connection has completed its authentication step (its own or inherited from a linked tax registration), it
+        also returns `availableSeries`: the series the connection's provider party already holds that this connection
+        does not, each with documentKind, documentType, seriesName, validationCode and seriesType (N, F or R). The list
+        is empty otherwise, until the tax id's registration is registered, and when the provider cannot be reached;
+        the connection's own series are still returned.
       operationId: getConnectionSection
       parameters:
         - $ref: '#/components/parameters/propertyIdHeader'
@@ -2827,7 +2897,17 @@ paths:
     put:
       tags: [Fiscal Connection Config]
       summary: Update section configuration
-      description: Updates the configuration for the given section. Calls the provider API when applicable (registration, certificate, authentication, series). Auto-activates the connection when all required sections are complete.
+      description: |
+        Updates the configuration for the given section. Calls the provider API when applicable (registration, certificate, authentication, series). Auto-activates the connection when all required sections are complete.
+
+        When the country's seriesOptions.allowExistingSeries is true, the series section also accepts
+        `{"enableSeries": ["FT CB-2026", ...]}` instead of a registration request: each entry is the seriesName of an
+        `availableSeries` entry from the section read, at most one per documentKind. The connection then stores those
+        series with the validation code its provider lists for them, and nothing is registered with the tax authority.
+        Each enabled series replaces the connection's active series of the same documentKind, as registering one does.
+        A series the provider party does not hold is rejected with 400, and so is enableSeries on a provider that stores
+        the connection's series in this section instead of on a provider party. enableSeries is also rejected with 400
+        until the tax id's registration is registered; the connection must register a new series then.
       operationId: updateConnectionSection
       parameters:
         - $ref: '#/components/parameters/propertyIdHeader'
@@ -2853,6 +2933,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnection'
+        '409':
+          description: |
+            The request would change the legal name or legal details of a tax registration that is already in
+            use. They can only be changed while no other property uses the registration and it is not
+            registered or in progress.
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -3277,7 +3362,7 @@ components:
         id: {type: string}
         code:
           type: string
-          enum: [invopop, fonoa, fiskaly, fiscaltrust, moloni, epson, protel, fact, hostkit, fiscobridge, ephyr, digifact]
+          enum: [invopop, fonoa, fiskaly, fiscaltrust, moloni, epson, protel, fact, hostkit, fiscobridge, ephyr, digifact, agtech]
         name: {type: string}
         description: {type: string}
         channel:
@@ -3347,11 +3432,15 @@ components:
           enum: [verifying, active, attention, error, paused]
         detail: {type: string}
         label: {type: string}
-        taxId: {type: string}
+        taxId:
+          type: string
+          description: Tax id as the taxpayer wrote it, taken from the connection's tax entity. Falls back to the entity's normalized tax id, then to the registered supplier's code for a connection with no tax entity. Null until the connection has registered.
         connectedAt: {type: string, format: date-time}
         pausedAt: {type: string, format: date-time}
         authorization:
           $ref: '#/components/schemas/FiscalConnectionAuthorization'
+        linkedProperties:
+          $ref: '#/components/schemas/FiscalConnectionLinkedProperties'
         provider:
           type: object
           required: [id, code, name]
@@ -3379,6 +3468,12 @@ components:
             completed:
               type: array
               items: {type: string}
+            inherited:
+              type: array
+              items: {type: string}
+              description: >
+                Completed steps the shared tax registration proved for this connection, which it never
+                submitted itself. A subset of `completed`.
             total: {type: integer}
             current:
               type: object
@@ -3404,6 +3499,82 @@ components:
       properties:
         url: {type: string}
         expiresAt: {type: string, format: date-time}
+    FiscalConnectionLinkedProperties:
+      type: object
+      description: >
+        The other properties sharing this connection's tax registration. Absent when it shares it
+        with none.
+      required: [count, properties]
+      properties:
+        count:
+          type: integer
+          description: How many other properties share the tax registration.
+        properties:
+          type: array
+          description: Those of them the caller's token lists; the rest are only counted.
+          items:
+            $ref: '#/components/schemas/LinkedProperty'
+    LinkedProperty:
+      type: object
+      required: [id]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+    LinkableRegistrationsResponse:
+      type: object
+      required: [registrations, registeredElsewhere]
+      properties:
+        registrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkableRegistration'
+        registeredElsewhere:
+          type: boolean
+          description: >
+            True when `taxId` was given and another property already holds that tax id, on any channel,
+            without the caller being able to link to it.
+    LinkableRegistration:
+      type: object
+      required: [taxEntityId, taxId, legalName, channelRegistered, registrations, properties, legalDetails]
+      properties:
+        taxEntityId:
+          type: integer
+          format: int64
+          description: Send as `taxEntityId` on the registration submit to link to this entity.
+        taxId:
+          type: string
+          description: Tax id as the taxpayer wrote it, else the normalized tax id.
+        legalName: {type: string}
+        channelRegistered:
+          type: boolean
+          description: >
+            Whether the registration on the provider's channel has completed. Only then does a submit
+            with `taxEntityId` link; for an entity not yet registered on the channel such a submit is
+            refused with 409, so the wizard must not offer it and a plain submit of the tax id registers
+            it on this channel under the same entity.
+        registrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkableRegistrationChannel'
+        properties:
+          type: array
+          description: The caller's other properties holding the entity.
+          items:
+            $ref: '#/components/schemas/LinkedProperty'
+        legalDetails:
+          type: object
+          description: >
+            Every legal-detail field of the country, by form field path
+            (e.g. `extensions.pt-registration-capital`), with an empty string for one the entity has
+            no value for. A linking submit takes them from the entity, so the form fills and locks
+            all of them. Empty for a country with no legal-detail fields.
+          additionalProperties: {type: string}
+    LinkableRegistrationChannel:
+      type: object
+      required: [channel, status]
+      properties:
+        channel: {type: string}
+        status: {type: string}
     FiscalConnectionActivateRequest:
       type: object
       properties:
@@ -3432,7 +3603,6 @@ components:
           type: object
           additionalProperties: true
         consentToken: {type: string}
-        taxId: {type: string}
 
     FiscalConnectionUpdateRequest:
       type: object
@@ -3440,7 +3610,6 @@ components:
         sections:
           type: object
           additionalProperties: true
-        taxId: {type: string}
 
     FiscalConnectionTestResult:
       type: object
@@ -3954,8 +4123,19 @@ components:
           nullable: true
           description: >-
             Invoice currency. Selected transactions are converted into this currency at creation
-            using the property's current exchange rate, which is locked on the issued document, and
-            the converted amounts are fiscalized. Defaults to the property currency when omitted.
+            using exchangeRate when given, else the property's current exchange rate; the rate is locked
+            on the issued document and the converted amounts are fiscalized. Defaults to the property
+            currency when omitted.
+        exchangeRate:
+          type: number
+          nullable: true
+          description: >-
+            Exchange rate for this invoice only, as 1 unit of the property currency = exchangeRate units of
+            the invoice currency, with at most 10 decimals. Replaces the property's configured rate for every
+            amount on the document and is locked on it. Only for an invoice currency other than the property
+            currency. Omit to use the property's configured rate.
+            Rejected with errorCode EXCHANGE_RATE_NOT_ACCEPTED unless the property has INVOICE_EXCHANGE_RATE on
+            /property/features, and with EXCHANGE_RATE_NOT_FOR_ADVANCE_INVOICE for an advance invoice.
         recipient:
           $ref: "#/components/schemas/RecipientRequest"
         manualRecipient:
@@ -4106,8 +4286,19 @@ components:
           nullable: true
           description: >-
             Invoice currency. Selected transactions are converted into this currency at creation
-            using the property's current exchange rate, which is locked on the issued document, and
-            the converted amounts are fiscalized. Defaults to the property currency when omitted.
+            using exchangeRate when given, else the property's current exchange rate; the rate is locked
+            on the issued document and the converted amounts are fiscalized. Defaults to the property
+            currency when omitted.
+        exchangeRate:
+          type: number
+          nullable: true
+          description: >-
+            Exchange rate for this invoice only, as 1 unit of the property currency = exchangeRate units of
+            the invoice currency, with at most 10 decimals. Replaces the property's configured rate for every
+            amount on the document and is locked on it. Only for an invoice currency other than the property
+            currency. Omit to use the property's configured rate.
+            Rejected with errorCode EXCHANGE_RATE_NOT_ACCEPTED unless the property has INVOICE_EXCHANGE_RATE on
+            /property/features, and with EXCHANGE_RATE_NOT_FOR_ADVANCE_INVOICE for an advance invoice.
         recipient:
           $ref: "#/components/schemas/RecipientRequest"
         manualRecipient:
@@ -4920,9 +5111,10 @@ components:
         exchangeRate:
           type: string
           description: >-
-            The property's configured rate from its base currency into the currency the totals are expressed
-            in (1 base unit = exchangeRate units), the rate an invoice issued now is locked at. Absent when the
-            totals are in the property currency or no rate is configured.
+            The rate from the property's base currency into the currency the totals are expressed in
+            (1 base unit = exchangeRate units), the rate an invoice issued now is locked at: the requested
+            exchangeRate when one was sent, else the property's configured rate. Absent when the totals are in
+            the property currency or no rate is configured.
         transactionCount:
           type: integer
           description: >-
@@ -5001,8 +5193,18 @@ components:
           type: string
           description: >-
             Invoice currency to express the totals in. When provided, totals are converted from the
-            property currency using the property's configured exchange rates. Defaults to the property
-            currency when omitted.
+            property currency using exchangeRate when given, else the property's configured exchange
+            rates. Defaults to the property currency when omitted.
+        exchangeRate:
+          type: number
+          nullable: true
+          description: >-
+            Exchange rate the invoice will be issued at, as 1 unit of the property currency = exchangeRate
+            units of `currency`, with at most 10 decimals. Replaces the property's configured rate for the
+            totals and is returned in exchangeRate. Only for an invoice selection in a currency other than
+            the property currency. Omit to use the property's configured rate.
+            Rejected with errorCode EXCHANGE_RATE_NOT_ACCEPTED unless the property has INVOICE_EXCHANGE_RATE on
+            /property/features, and with EXCHANGE_RATE_NOT_FOR_ADVANCE_INVOICE for an advance invoice.
     AllocationsSummary:
       type: object
       properties:
@@ -6409,6 +6611,12 @@ components:
           type: string
           description: Primary tax identification number
           example: "98765432103"
+        taxEntityId:
+          type: integer
+          format: int64
+          description: >
+            Link this connection to an already registered tax entity instead of registering the
+            tax id again; the caller's token must cover a property already on it.
         addresses:
           type: array
           minItems: 1
@@ -7295,6 +7503,12 @@ components:
         showValidationCode:
           type: boolean
           description: Whether to display the validation code (e.g. AT ATCUD)
+        allowExistingSeries:
+          type: boolean
+          description: >-
+            Whether the country lets a connection enable a series its provider party already holds instead of
+            registering a new one. This is not per connection: the section write accepts enableSeries only once
+            the connection has completed its authentication step and its tax id's registration is registered.
 
     InvoiceTypeOptionsResponse:
       type: object
