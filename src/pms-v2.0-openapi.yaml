@@ -1312,6 +1312,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BadRequestResponseSchema'
+        '403':
+          description: 'Key times can only be changed by property staff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenResponseSchema'
         '404':
           description: 'Not found response'
           content:
@@ -1328,6 +1334,50 @@ paths:
         -
           default:
             - 'write:doorLockKey'
+  '/doorlock/v1/keys/{id}/reveal':
+    post:
+      tags:
+        - 'Door Locks'
+      summary: 'Record in the Activity Log that a user revealed a door lock key''s access code.'
+      operationId: 'DoorLockKeyRevealController::reveal'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        -
+          name: x-property-id
+          in: header
+          description: 'A numeric, comma-separated string representing the property IDs, sent in the header.'
+          required: true
+          schema:
+            type: string
+            example: '1,2,3'
+      responses:
+        '204':
+          description: 'The reveal was recorded.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoContentResponseSchema'
+        '404':
+          description: 'Not found response'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundResponseSchema'
+        '500':
+          description: 'Internal server error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorResponseSchema'
+      security:
+        -
+          default:
+            - 'read:doorLockKey'
   '/doorlock/v1/settings/{propertyId}':
     get:
       tags:
@@ -3628,9 +3678,9 @@ paths:
   /digital-marketing/v1/daily-performance:
     get:
       tags:
-        - 'Marketing Performance'
-      summary: 'Get daily Digital Marketing (Amplify) performance.'
-      description: 'Returns Digital Marketing (Amplify) performance per property, day and campaign type: impressions, clicks, spend, attributed reservations and revenue, for the properties named in the required x-property-id header. Covers every requested property or none: if the API key or app cannot access a requested property, the property''s account status does not allow API access, or the export is not enabled for it, the whole call fails with HTTP 403, listing the rejected property IDs when the denial can be attributed to specific properties. The token must carry the read:marketingPerformance scope, whatever other access it has: select "Read Digital Marketing performance (clicks, spend, bookings, revenue)" under Marketing Performance when creating the API key, or request the scope in the OAuth app. Up to 50 properties and 90 days per call, and 20 calls per minute per API client (HTTP 429 with a Retry-After header above that). JSON responses are paged with limit and offset over rows sorted by propertyId (as a number), date and campaignType in the order METASEARCH, METASEARCH_MANAGED, PMAX, PMAX_MANAGED, RETARGETING, OTA_TRAVEL_ADS; keep paging until a page has fewer than limit rows. Spend is converted from USD with the daily exchange rate of each row''s date, so for past dates it can differ from the Performance Dashboard cards, which use today''s rate. Rows of the last 14 days are PROVISIONAL. Accept: text/csv returns the same fields for the whole date range as one CSV document, not paged, with a header row naming each field, where spendUsd, spend and revenue are plain decimal amounts in major currency units (spendUsd in USD, spend and revenue in the currency named by currencyCode) and an omitted field is an empty cell; application/json or an omitted Accept returns JSON; anything else is answered with HTTP 406.'
+        - 'Digital Marketing'
+      summary: 'Get daily Digital Marketing performance.'
+      description: 'Returns Digital Marketing performance per property, day and campaign type: impressions, clicks, spend, attributed reservations and revenue, for the properties named in the required x-property-id header. Covers every requested property or none: if the API key or app cannot access a requested property, the property''s account status does not allow API access, or the export is not enabled for it, the whole call fails with HTTP 403, listing the rejected property IDs when the denial can be attributed to specific properties. The token must carry the read:marketingPerformance scope, whatever other access it has: select "Read Digital Marketing performance (clicks, spend, bookings, revenue)" when creating the API key, or request the scope in the OAuth app. Up to 50 properties and 90 days per call, and 20 calls per minute per API client (HTTP 429 with a Retry-After header above that). JSON responses are paged with limit and offset over rows sorted by propertyId (as a number), date and campaignType in the order METASEARCH, METASEARCH_MANAGED, PMAX, PMAX_MANAGED, RETARGETING, OTA_TRAVEL_ADS; keep paging until a page has fewer than limit rows. Spend is converted from USD with the daily exchange rate of each row''s date, so for past dates it can differ from the Performance Dashboard cards, which use today''s rate. Rows of the last 14 days are PROVISIONAL. Accept: text/csv returns the same fields for the whole date range as one CSV document, not paged, with a header row naming each field, where spendUsd, spend and revenue are plain decimal amounts in major currency units (spendUsd in USD, spend and revenue in the currency named by currencyCode) and an omitted field is an empty cell; application/json or an omitted Accept returns JSON; anything else is answered with HTTP 406.'
       operationId: 'MarketingPerformanceController::daily'
       parameters:
         -
@@ -3660,7 +3710,7 @@ paths:
         -
           name: filters
           in: query
-          description: 'Restricts the campaign types of the rows, with the field:operator:value syntax: campaignType:in:METASEARCH,RETARGETING or campaignType:equals:PMAX. Several ;-separated filters are ANDed, so campaignType:in:METASEARCH,PMAX;campaignType:equals:PMAX returns PMAX rows only. Campaign type values are case-sensitive. Defaults to every campaign type the property is subscribed to, plus any campaign type with activity in the date range (for example a product the property has since cancelled). Any other field or operator, or an unknown campaign type, is an HTTP 400.'
+          description: 'Restricts the campaign types of the rows, with the field:operator:value syntax: campaignType:in:METASEARCH,RETARGETING or campaignType:equals:PMAX. Several ;-separated filters are ANDed, so campaignType:in:METASEARCH,PMAX;campaignType:equals:PMAX returns PMAX rows only. Campaign type values are case-sensitive. Defaults to every campaign type the property is eligible for, plus any campaign type with activity in the date range (for example a product the property has since cancelled). A property without a managed metasearch plan is eligible for METASEARCH and PMAX even when it has not subscribed to them. Each campaign type returned has a row for every date in the range, with zero values on the days without activity, so an eligible type the property does not run returns rows of zeros. Any other field or operator, or an unknown campaign type, is an HTTP 400.'
           required: false
           schema:
             type: string
@@ -9138,6 +9188,10 @@ components:
           default: null
           nullable: true
       type: object
+    DoorLockKeyRevealRequestSchema:
+      required:
+        - id
+        - propertyId
     DoorLockKeyUpdateRequestSchema:
       required:
         - propertyId
@@ -9158,6 +9212,18 @@ components:
           nullable: true
         errorMessage:
           type: string
+          default: null
+          nullable: true
+        startDateTime:
+          description: 'New start of the key. Staff only; send together with endDateTime. At most a day in the past, unless it is the key''s current start.'
+          type: string
+          format: 'Y-m-d\TH:i:sP'
+          default: null
+          nullable: true
+        endDateTime:
+          description: 'New end of the key. Staff only; send together with startDateTime. At most a year in the future, unless it is the key''s current end.'
+          type: string
+          format: 'Y-m-d\TH:i:sP'
           default: null
           nullable: true
       type: object
@@ -10804,6 +10870,9 @@ components:
         - standardBatchSize
         - highPriorityBatchSize
         - pauseStandardDispatches
+        - expressBatchSize
+        - lowBatchSize
+        - pauseLowDispatches
       properties:
         enabled:
           type: boolean
@@ -10822,6 +10891,12 @@ components:
         highPriorityBatchSize:
           type: integer
         pauseStandardDispatches:
+          type: boolean
+        expressBatchSize:
+          type: integer
+        lowBatchSize:
+          type: integer
+        pauseLowDispatches:
           type: boolean
       type: object
     IntegrationEventCreateRequestSchema:
@@ -17386,8 +17461,8 @@ tags:
     name: 'Market Segmentation'
     description: 'Market Segmentation'
   -
-    name: 'Marketing Performance'
-    description: 'Marketing Performance'
+    name: 'Digital Marketing'
+    description: 'Digital Marketing'
   -
     name: Payments
     description: Payments
