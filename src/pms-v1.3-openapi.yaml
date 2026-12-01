@@ -226,7 +226,7 @@ components:
                     description: 'Adjustment amount'
                     type: number
                 notes:
-                    description: 'Adjustment notes'
+                    description: 'Adjustment notes. Required (non-blank) when the property requires notes on adjustments; otherwise the request fails with success = false.'
                     type: string
                     nullable: true
                 itemID:
@@ -4198,6 +4198,9 @@ components:
                             type: string
                         propertyEmail:
                             description: 'Property main email address'
+                            type: string
+                        propertyWebsite:
+                            description: 'Property website URL, or an empty string if not set'
                             type: string
                         propertyAddress:
                             description: ''
