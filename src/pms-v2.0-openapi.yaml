@@ -3990,7 +3990,7 @@ paths:
         -
           name: sort
           in: query
-          description: 'Sort the list. Supported fields: createdAt, updatedAt, isActive, code, category, status, name. Multiple fields are separated by a comma (,), and each may carry a direction written as field:asc or field:desc; a field given on its own sorts ascending. status sorts in the order active, expired, no-intervals, disabled (reversed for desc). category sorts alphabetically by its value. name sorts by the name in one language (see the description of the operation), without regard to case; the rate plans with no name come last in both directions. When omitted, the list is returned newest first (createdAt descending).'
+          description: 'Sort the list. Supported fields: createdAt, updatedAt, isActive, code, category, status, name, internalName, derivedFrom, pricing, promoCode, segment, expirationDate. Multiple fields are separated by a comma (,), and each may carry a direction written as field:asc or field:desc; a field given on its own sorts ascending. status sorts in the order active, expired, no-intervals, disabled (reversed for desc). category sorts alphabetically by its value. name sorts by the name in one language (see the description of the operation), without regard to case; the rate plans with no name come last in both directions. internalName sorts the same way by the internal name. derivedFrom sorts by the name of the parent rate plan; the rate plans derived from the base rate come before the others in ascending order. pricing sorts by derivedValue. promoCode sorts by the promo code, segment by the name of the market segment, and expirationDate by the latest end date of the intervals. For these six fields, the rate plans with no value (not derived, no promo code, no market segment, no interval or an interval with no end date) come last in both directions. When omitted, the list is returned newest first (createdAt descending).'
           required: false
           schema:
             type: string
@@ -5630,6 +5630,7 @@ components:
         - validFrom
         - validThrough
         - url
+        - additionalProperty
       properties:
         '@type':
           type: string
@@ -5744,6 +5745,36 @@ components:
                   type: string
               type: object
           type: object
+        additionalProperty:
+          description: '`policyId` on every offer: the rate plan''s policy id as a string (the property''s default policy when the plan has none), or null when there is neither. A priced offer also carries its cancellation terms, in this order: `cancellationType` (`NON_REFUNDABLE`, `PARTIALLY_REFUNDABLE` or `FULLY_REFUNDABLE`; `UNKNOWN` when the terms could not be read, and then every term below is null and nothing may be said about the policy; null when the plan has no Smart Policy, and the terms are then only in `cancellationPolicy`), `fullyRefundableUntil` (ISO 8601 date-time with offset, or null when there is no fixed deadline; a null deadline on `FULLY_REFUNDABLE` does not mean free cancellation is open-ended, so state the rule in `cancellationPolicy`), `freeCancellationUnavailable` (a boolean only for `FULLY_REFUNDABLE`, true from the deadline''s day on in the property''s time zone, when free cancellation should be treated as over; null otherwise), then `cancellationPolicy`, `noShowPolicy`, `guaranteePolicy` and `additionalPolicy`. `paymentTermsMissing` follows `guaranteePolicy`: true when `guaranteePolicy` is null (e.g. hotels without Smart Policies), so the payment and deposit terms are shown at checkout; false when it has text; null when the terms could not be read. The four policies are plain text, in the requested `lang` when it is a language MFD supports, otherwise in the property''s default language (also when the property has no text in the requested language), or null when there is none; `additionalPolicy` falls back to English when neither has text stored. An offer listed without a price carries `policyId` only.'
+          type: array
+          items:
+            required:
+              - '@type'
+              - name
+              - value
+            properties:
+              '@type':
+                type: string
+                example: PropertyValue
+              name:
+                type: string
+                enum:
+                  - policyId
+                  - cancellationType
+                  - fullyRefundableUntil
+                  - freeCancellationUnavailable
+                  - cancellationPolicy
+                  - noShowPolicy
+                  - guaranteePolicy
+                  - paymentTermsMissing
+                  - additionalPolicy
+              value:
+                example: FULLY_REFUNDABLE
+                oneOf:
+                  - { type: string, nullable: true }
+                  - { type: boolean }
+            type: object
       type: object
     AllotmentBlockAutoReleaseScheduleCreateRequestSchema:
       required:
@@ -10318,6 +10349,11 @@ components:
           description: 'Words of the hotel or business name: every word must match, except a standalone "or", which means either side; the last word may be partial, and accents must match exactly. Send it alone, or with city, or with coordinates; coordinates filter results only together with radiusKm.'
           type: string
           example: 'Seaside Inn'
+          nullable: true
+        country:
+          description: 'Two-letter ISO 3166-1 alpha-2 country code, such as US or GB (not UK). Narrows a city, name or coordinate search to properties whose hotel or business address is in that country.'
+          type: string
+          example: US
           nullable: true
         latitude:
           description: 'Latitude for geo-based search'
@@ -16302,6 +16338,7 @@ components:
         - totalProcessed
         - totalCanceledScheduled
         - smartPolicyEnabled
+        - excludedPaymentIds
       properties:
         scheduled:
           description: 'Smart Policy payments still scheduled for automatic execution, including future authorization holds.'
@@ -16340,6 +16377,12 @@ components:
           description: 'Whether Smart Policy automation is currently on for the reservation: true while at least one of its rooms still has the policy active, false once it was turned off (or the reservation has no policy rows).'
           type: boolean
           example: true
+        excludedPaymentIds:
+          description: 'Ids of the reservation''s payments taken for items left out of the scheduled payments. They are not Smart Policy payments and appear in none of the groups; capturing one of these authorizations leaves Smart Policy on.'
+          type: array
+          items:
+            type: string
+            example: '9990101'
       type: object
     AddonSchema:
       required:
