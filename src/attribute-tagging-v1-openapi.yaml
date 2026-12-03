@@ -3363,7 +3363,7 @@ paths:
       parameters:
         - schema:
             type: string
-            pattern: ^\d+(-\d+)?$
+            pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
           in: query
           name: entityId
           required: false
@@ -3442,6 +3442,17 @@ paths:
           required: false
           description: Language of a Standard Tag's default `name`, e.g. `de-DE`; falls
             back to `en_US`
+        - schema:
+            type: string
+            enum:
+              - internal
+              - public
+          in: header
+          name: x-reservation-id-kind
+          required: false
+          description: "Which id a reservation `entityId` is: `internal` (default), the
+            myfrontdesk booking id, or `public`, the `reservationID` the
+            Reservations API returns"
       responses:
         "200":
           description: Default Response
@@ -3457,7 +3468,7 @@ paths:
                       pattern: ^\d+$
                     entityId:
                       type: string
-                      pattern: ^\d+(-\d+)?$
+                      pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                     entityType:
                       type: string
                       enum:
@@ -3716,7 +3727,7 @@ paths:
               properties:
                 entityId:
                   type: string
-                  pattern: ^\d+(-\d+)?$
+                  pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                 entityType:
                   type: string
                   enum:
@@ -3772,6 +3783,17 @@ paths:
           required: false
           description: Language of a Standard Tag's default `name`, e.g. `de-DE`; falls
             back to `en_US`
+        - schema:
+            type: string
+            enum:
+              - internal
+              - public
+          in: header
+          name: x-reservation-id-kind
+          required: false
+          description: "Which id a reservation `entityId` is: `internal` (default), the
+            myfrontdesk booking id, or `public`, the `reservationID` the
+            Reservations API returns"
       responses:
         "201":
           description: Default Response
@@ -3787,7 +3809,7 @@ paths:
                       pattern: ^\d+$
                     entityId:
                       type: string
-                      pattern: ^\d+(-\d+)?$
+                      pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                     entityType:
                       type: string
                       enum:
@@ -4158,6 +4180,17 @@ paths:
           required: false
           description: Language of a Standard Tag's default `name`, e.g. `de-DE`; falls
             back to `en_US`
+        - schema:
+            type: string
+            enum:
+              - internal
+              - public
+          in: header
+          name: x-reservation-id-kind
+          required: false
+          description: "Which id a reservation `entityId` is: `internal` (default), the
+            myfrontdesk booking id, or `public`, the `reservationID` the
+            Reservations API returns"
       responses:
         "204":
           description: Tags successfully deleted
@@ -4299,7 +4332,7 @@ paths:
                         type: array
                         items:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                       type:
                         type: string
                         enum:
@@ -4344,6 +4377,17 @@ paths:
           required: false
           description: Language of a Standard Tag's default `name`, e.g. `de-DE`; falls
             back to `en_US`
+        - schema:
+            type: string
+            enum:
+              - internal
+              - public
+          in: header
+          name: x-reservation-id-kind
+          required: false
+          description: "Which id a reservation `entityId` is: `internal` (default), the
+            myfrontdesk booking id, or `public`, the `reservationID` the
+            Reservations API returns"
       responses:
         "200":
           description: Default Response
@@ -4359,7 +4403,7 @@ paths:
                       pattern: ^\d+$
                     entityId:
                       type: string
-                      pattern: ^\d+(-\d+)?$
+                      pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                     entityType:
                       type: string
                       enum:
@@ -4628,7 +4672,7 @@ paths:
                         type: array
                         items:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                       type:
                         type: string
                         enum:
@@ -4670,6 +4714,17 @@ paths:
           required: false
           description: Language of a Standard Tag's default `name`, e.g. `de-DE`; falls
             back to `en_US`
+        - schema:
+            type: string
+            enum:
+              - internal
+              - public
+          in: header
+          name: x-reservation-id-kind
+          required: false
+          description: "Which id a reservation `entityId` is: `internal` (default), the
+            myfrontdesk booking id, or `public`, the `reservationID` the
+            Reservations API returns"
       responses:
         "200":
           description: "One entry per distinct requested entity, in request order, zeros
@@ -4683,7 +4738,7 @@ paths:
                   properties:
                     entityId:
                       type: string
-                      pattern: ^\d+(-\d+)?$
+                      pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                     entityType:
                       type: string
                       enum:
@@ -4815,7 +4870,7 @@ paths:
                         type: array
                         items:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                       type:
                         type: string
                         enum:
@@ -4891,6 +4946,17 @@ paths:
           required: false
           description: Language of a Standard Tag's default `name`, e.g. `de-DE`; falls
             back to `en_US`
+        - schema:
+            type: string
+            enum:
+              - internal
+              - public
+          in: header
+          name: x-reservation-id-kind
+          required: false
+          description: "Which id a reservation `entityId` is: `internal` (default), the
+            myfrontdesk booking id, or `public`, the `reservationID` the
+            Reservations API returns"
       responses:
         "201":
           description: Default Response
@@ -4906,7 +4972,7 @@ paths:
                       properties:
                         entityId:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                         entityType:
                           type: string
                           enum:
@@ -4950,7 +5016,7 @@ paths:
                           pattern: ^\d+$
                         entityId:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                         entityType:
                           type: string
                           enum:
@@ -5128,7 +5194,7 @@ paths:
                       properties:
                         entityId:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                         entityType:
                           type: string
                           enum:
@@ -5172,7 +5238,7 @@ paths:
                           pattern: ^\d+$
                         entityId:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                         entityType:
                           type: string
                           enum:
@@ -5501,7 +5567,7 @@ paths:
                         type: array
                         items:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                       type:
                         type: string
                         enum:
@@ -5577,6 +5643,17 @@ paths:
           required: false
           description: Language of a Standard Tag's default `name`, e.g. `de-DE`; falls
             back to `en_US`
+        - schema:
+            type: string
+            enum:
+              - internal
+              - public
+          in: header
+          name: x-reservation-id-kind
+          required: false
+          description: "Which id a reservation `entityId` is: `internal` (default), the
+            myfrontdesk booking id, or `public`, the `reservationID` the
+            Reservations API returns"
       responses:
         "200":
           description: Default Response
@@ -5592,7 +5669,7 @@ paths:
                       properties:
                         entityId:
                           type: string
-                          pattern: ^\d+(-\d+)?$
+                          pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
                         entityType:
                           type: string
                           enum:
@@ -5781,6 +5858,17 @@ paths:
           required: false
           description: Language of a Standard Tag's default `name`, e.g. `de-DE`; falls
             back to `en_US`
+        - schema:
+            type: string
+            enum:
+              - internal
+              - public
+          in: header
+          name: x-reservation-id-kind
+          required: false
+          description: "Which id a reservation `entityId` is: `internal` (default), the
+            myfrontdesk booking id, or `public`, the `reservationID` the
+            Reservations API returns"
       responses:
         "204":
           description: Tag successfully deleted
