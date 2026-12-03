@@ -7393,6 +7393,14 @@ components:
                                     description: 'Whether the actor who canceled the reservation is a Cloudbeds employee. Null when it cannot be determined.'
                                     type: boolean
                                     nullable: true
+                                reason_code:
+                                    description: 'Why the reservation was canceled, for system cancellations (payment_expired, card_verification_expired). Null when no reason code applies.'
+                                    type: string
+                                    nullable: true
+                                reason:
+                                    description: 'Why the reservation was canceled, as text, for example the reason selected when a channel booking was canceled. Null when no reason was given.'
+                                    type: string
+                                    nullable: true
                             nullable: true
                         mealPlans:
                             description: 'Reservation Meal Plans'
