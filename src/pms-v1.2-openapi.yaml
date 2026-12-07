@@ -8406,6 +8406,40 @@ components:
                                         detailedRoomRates:
                                             description: 'A map of dates to rates (key is date). It contains an entry for each reserved date.'
                                             type: object
+                                        ageGroupRates:
+                                            description: "What each age group in the room was charged. Present only for properties with Age Policy enabled. Empty when no age group breakdown was recorded for the room, for example a room booked before Age Policy, imported, or booked through a channel, and when, since it was recorded, the room's adults changed or it now has fewer children than its age groups hold. A child that no age group could be assigned, such as one booked or added later without an age, is not part of the breakdown, so adding or removing one leaves the breakdown as it was"
+                                            type: array
+                                            items:
+                                                type: object
+                                                properties:
+                                                    ageGroupID:
+                                                        description: "ID of the age group. Null when the room's pricing does not identify the group"
+                                                        type: string
+                                                        nullable: true
+                                                    ageGroupType:
+                                                        description: 'Type of the age group'
+                                                        type: string
+                                                        enum:
+                                                            - adult
+                                                            - child
+                                                            - infant
+                                                    guests:
+                                                        description: 'Number of guests in the age group'
+                                                        type: integer
+                                                    ages:
+                                                        description: 'Ages of the guests in the age group. Null for adults, and when any guest in the group has no recorded age'
+                                                        type: array
+                                                        items:
+                                                            type: integer
+                                                        nullable: true
+                                                    total:
+                                                        description: 'What the age group was charged over the whole stay. Null when no amount was recorded for the group'
+                                                        type: number
+                                                        nullable: true
+                                                    detailedRates:
+                                                        description: "A map of dates to what the age group was charged that night (key is date), as the room was priced when booked. The adult group's amount includes the room's base price, so the groups' amounts for a date add up to that date's detailedRoomRates value while the room's rate for that date is unchanged since booking. A rate changed later without repricing the guests is not split by age group again, and its groups keep the amounts they were booked at. Dates not priced by age group are omitted"
+                                                        type: object
+                                            nullable: true
                                         detailedRoomRateNames:
                                             description: 'A map of dates to rate names (key is date). Dates without a rate name are omitted; when no date has one, an empty array is returned.'
                                             type: object
@@ -8745,6 +8779,11 @@ components:
                             dateImported:
                                 description: 'Date when the reservation was imported'
                                 type: string
+                            dateModifiedByGuestUTC:
+                                description: 'When the guest last changed the reservation themselves (UTC). Null if the guest never has'
+                                type: string
+                                format: date-time
+                                nullable: true
                 count:
                     description: 'Number of results returned'
                     type: integer
