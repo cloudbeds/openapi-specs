@@ -4199,6 +4199,24 @@
             "title": "Item Id",
             "type": "string"
           },
+          "kitchen_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "new",
+                  "preparing",
+                  "ready",
+                  "served"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kitchen Status"
+          },
           "line_total": {
             "default": "0",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -4288,6 +4306,30 @@
           "quantity": {
             "title": "Quantity",
             "type": "integer"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "served_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Served At"
           },
           "tax_total": {
             "default": "0",
@@ -4605,6 +4647,11 @@
             ],
             "title": "Guest Name"
           },
+          "held_in_kitchen_count": {
+            "default": 0,
+            "title": "Held In Kitchen Count",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -4622,6 +4669,18 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "kitchen_stage": {
+            "default": "not_sent",
+            "enum": [
+              "not_sent",
+              "partially_sent",
+              "sent",
+              "ready",
+              "served"
+            ],
+            "title": "Kitchen Stage",
+            "type": "string"
           },
           "note": {
             "anyOf": [
@@ -4914,6 +4973,18 @@
             "title": "Id",
             "type": "string"
           },
+          "kitchen_stage": {
+            "default": "not_sent",
+            "enum": [
+              "not_sent",
+              "partially_sent",
+              "sent",
+              "ready",
+              "served"
+            ],
+            "title": "Kitchen Stage",
+            "type": "string"
+          },
           "order_number": {
             "title": "Order Number",
             "type": "string"
@@ -5141,6 +5212,11 @@
       "OutletResponse": {
         "description": "A POS outlet as shown in the MFD POS Outlets settings list.",
         "properties": {
+          "auto_dirty_on_paid": {
+            "default": true,
+            "title": "Auto Dirty On Paid",
+            "type": "boolean"
+          },
           "description": {
             "anyOf": [
               {
@@ -5233,6 +5309,17 @@
       "OutletSettingsRequest": {
         "description": "Payload for updating outlet operational settings.",
         "properties": {
+          "auto_dirty_on_paid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Dirty On Paid"
+          },
           "house_account_id": {
             "anyOf": [
               {
@@ -8415,6 +8502,24 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "kitchen_stage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_sent",
+                  "partially_sent",
+                  "sent",
+                  "ready",
+                  "served"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kitchen Stage"
           },
           "opened_at": {
             "format": "date-time",
@@ -16943,7 +17048,7 @@
     },
     "/pos/outlets/{outlet_id}/settings": {
       "put": {
-        "description": "Updates how an outlet operates: tips, restaurant mode (tables and sections), accepted payment methods and the linked house account. Only the fields you send change.\n\nRequires management access (a Cloudbeds user access token); a POS device token gets `403`.",
+        "description": "Updates how an outlet operates: tips, restaurant mode (tables and sections), accepted payment methods, automatic Dirty status after full payment (enabled by default), and the linked house account. Only the fields you send change.\n\nRequires management access (a Cloudbeds user access token); a POS device token gets `403`.",
         "operationId": "updateOutletSettings",
         "parameters": [
           {
@@ -19746,7 +19851,7 @@
     },
     "/pos/settings/roles/{role_id}/permissions": {
       "get": {
-        "description": "Lists the permissions a role grants.",
+        "description": "Lists the permissions a role grants. Permissions of a feature that is off for the property are left out.",
         "operationId": "getRolePermissions",
         "parameters": [
           {
@@ -19843,7 +19948,7 @@
         ]
       },
       "put": {
-        "description": "Replaces everything a role grants with the permissions in the request, in one step. Unknown permission ids return `422`.\n\nRequires management access (a Cloudbeds user access token); a POS device token gets `403`.",
+        "description": "Replaces everything a role grants with the permissions in the request, in one step. Grants of a feature that is off for the property are not listed, so they are kept, and their ids return `422` like any unknown permission id.\n\nRequires management access (a Cloudbeds user access token); a POS device token gets `403`.",
         "operationId": "setRolePermissions",
         "parameters": [
           {
