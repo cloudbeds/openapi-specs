@@ -2,6 +2,27 @@ openapi: 3.0.1
 info:
   title: Fiscal document service API
   version: v1
+  description: |
+    ## Errors
+
+    Errors return an `ApiError` body. The statuses below apply across the API, so they are described once here
+    instead of on every operation. An operation lists a status itself only when it has a cause of its own, such as
+    409, 413 and 422, or a 400, 403 or 404 that needs explaining.
+
+    - **400 Bad Request**: the request is malformed or fails validation. A request that carries a bearer token but no
+      `X-Property-ID` header is rejected before it reaches the API, with a body of `code` and `message` instead of
+      `ApiError`. Two feature checks return 400 rather than 403: creating or previewing a credit note or rectifying
+      invoice with the `ADJUSTMENT` method while the adjustments workflow is off, and creating a connection to a
+      provider the property is not entitled to.
+    - **401 Unauthorized**: the credentials are missing or invalid.
+    - **403 Forbidden**: the token lacks the required permission, the token or the partner's consent does not cover
+      the property in `X-Property-ID` (a non-numeric `X-Property-ID` counts as not covered), or invoicing or the
+      folio export is turned off for the property. Operations meant for a fiscalization provider also return 403
+      when the call does not come from that provider's OAuth client, and connection setup returns it when the
+      property may not use the selected tax registration.
+    - **404 Not Found**: a record the request names by id in its path or query does not exist for the property. The
+      response may have no body. A missing record named in the request body is usually reported as 400, and so are
+      some records in the path, such as a receipt to void.
 
 servers:
   - url: https://api.{environment}.com
@@ -182,6 +203,10 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/FiscalDocumentSummaryResponse"
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
 
   "/fiscal-document/v1/fiscal-documents/transactions":
     get:
@@ -417,6 +442,8 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/FiscalDocumentTransactionsForAllocationPaginated"
+        '409':
+          $ref: '#/components/responses/409'
   "/fiscal-document/v1/fiscal-documents/allocations":
     get:
       summary: Get payment allocation transactions
@@ -499,12 +526,6 @@ paths:
                 $ref: "#/components/schemas/InvoiceAllocationsResponse"
         '400':
           description: Bad Request - Invalid request (document is not an invoice or invalid ID format)
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ApiError"
-        '404':
-          description: Bad Request - Invoice not found
           content:
             application/json:
               schema:
@@ -855,7 +876,7 @@ paths:
               schema:
                 type: string
         '404':
-          description: Document or file not found
+          description: The document does not exist, has no file yet, or has no file with the given `fileId`
   '/fiscal-document/v1/fiscal-documents/{id}/email':
     post:
       summary: Email a fiscal document
@@ -878,10 +899,8 @@ paths:
       responses:
         '200':
           description: OK
-          content:
-            application/json:
-              schema:
-                type: object
+        '404':
+          description: The document does not exist or has no file to send yet
   "/fiscal-document/v1/fiscal-documents/email-subject":
     get:
       summary: Resolve the email subject for a fiscal document
@@ -961,12 +980,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EmailSubjectResponse"
-        '400':
-          $ref: "#/components/responses/400"
-        '403':
-          $ref: "#/components/responses/403"
-        '404':
-          $ref: "#/components/responses/404"
   "/fiscal-document/v1/fiscal-documents/{id}/require-attention":
     patch:
       summary: Update require attention flag for a fiscal document
@@ -993,8 +1006,6 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/FiscalDocumentSummaryResponse"
-        '404':
-          description: Fiscal document not found
 
   "/fiscal-document/v1/fiscal-documents/invoice":
     post:
@@ -1021,6 +1032,8 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/FiscalDocumentSummaryResponse"
+        '409':
+          $ref: '#/components/responses/409'
   "/fiscal-document/v1/fiscal-documents/invoice/preview":
     post:
       summary: Get fiscal document preview of the type invoice
@@ -1175,6 +1188,8 @@ paths:
                   value:
                     code: "INVALID_REQUEST"
                     message: "Rectify invoice is not supported for this property"
+        '409':
+          $ref: '#/components/responses/409'
   "/fiscal-document/v1/fiscal-documents/rectify-invoice/preview":
     post:
       summary: Get fiscal document preview of the type rectify invoice
@@ -1380,8 +1395,6 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
-        '404':
-          description: Pro forma invoice not found
 
   "/fiscal-document/v1/fiscal-documents/receipt":
     post:
@@ -1414,14 +1427,8 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/FiscalDocumentSummaryResponse"
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ApiError"
-        '404':
-          description: Payment or payment transaction not found.
+        '409':
+          $ref: '#/components/responses/409'
 
   "/fiscal-document/v1/fiscal-documents/simple-receipt":
     post:
@@ -1451,14 +1458,6 @@ paths:
                 type: array
                 items:
                   "$ref": "#/components/schemas/FiscalDocumentSummaryResponse"
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ApiError"
-        '404':
-          description: Payment or payment transaction not found.
 
   "/fiscal-document/v1/fiscal-documents/receipts/{receiptId}/void":
     post:
@@ -1497,8 +1496,6 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
-        '404':
-          description: Receipt not found
 
   "/fiscal-document/v1/fiscal-documents/receipts/{receiptId}/apply":
     post:
@@ -1527,8 +1524,8 @@ paths:
             schema:
               "$ref": "#/components/schemas/ApplyReceiptRequest"
       responses:
-        '204':
-          description: Receipt successfully voided
+        '200':
+          description: Receipt applied to the invoice
         '400':
           description: Bad Request - Invalid status or document type, or receipt or invoice not found in the property
           content:
@@ -1566,14 +1563,6 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/FiscalDocumentSummaryResponse"
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ApiError"
-        '404':
-          description: Payment or payment transaction not found.
 
   "/fiscal-document/v1/configs":
     get:
@@ -1625,6 +1614,8 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ConfigsResponse"
+        '409':
+          $ref: '#/components/responses/409'
   "/fiscal-document/v1/configs/logo":
     get:
       summary: Get logo image for fiscal documents
@@ -1644,10 +1635,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GetLogoResponse'
-        '404':
-          $ref: "#/components/responses/404"
-        '403':
-          $ref: "#/components/responses/403"
     post:
       summary: Upload logo image for fiscal documents
       operationId: uploadLogo
@@ -1675,10 +1662,8 @@ paths:
       responses:
         '200':
           description: Logo uploaded successfully
-        '400':
-          $ref: "#/components/responses/400"
-        '403':
-          $ref: "#/components/responses/403"
+        '413':
+          $ref: '#/components/responses/413'
     patch:
       summary: Crop logo image for fiscal documents
       operationId: cropLogo
@@ -1702,12 +1687,6 @@ paths:
       responses:
         '200':
           description: Logo cropped successfully
-        '400':
-          $ref: "#/components/responses/400"
-        '403':
-          $ref: "#/components/responses/403"
-        '404':
-          $ref: "#/components/responses/404"
     delete:
       summary: Delete logo image for fiscal documents
       operationId: deleteLogo
@@ -1722,10 +1701,6 @@ paths:
       responses:
         '200':
           description: Logo deleted successfully
-        '404':
-          $ref: "#/components/responses/404"
-        '403':
-          $ref: "#/components/responses/403"
   "/fiscal-document/v1/configs/property-settings":
     get:
       summary: Get property-level document settings
@@ -1745,8 +1720,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PropertySettingsResponse'
-        '403':
-          $ref: "#/components/responses/403"
     patch:
       summary: Update property-level document settings
       operationId: updatePropertySettings
@@ -1771,10 +1744,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PropertySettingsResponse'
-        '400':
-          $ref: "#/components/responses/400"
-        '403':
-          $ref: "#/components/responses/403"
   "/fiscal-document/v1/configs/preview":
     get:
       summary: Get PDF document preview
@@ -2029,8 +1998,6 @@ paths:
                 $ref: '#/components/schemas/FiscalizationRegistrationRulesResponse'
         '400':
           description: Invalid country code
-        '404':
-          description: Rules not found for country
       security:
         - bearerAuth: []
         - oauth2: [ read:reservation ]
@@ -2086,10 +2053,8 @@ paths:
               schema:
                 type: string
                 example: 'attachment; filename="saft-2024-03.xml"'
-        '400':
-          description: Invalid parameters
         '404':
-          description: Property not registered or report not available
+          description: No fiscalization connection or provider registration for the property
       security:
         - bearerAuth: []
         - oauth2: [ read:reservation ]
@@ -2354,8 +2319,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LinkableRegistrationsResponse'
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
@@ -2400,10 +2363,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnection'
-        '400':
-          $ref: "#/components/responses/400"
-        '409':
-          description: Provider already connected
+        '404':
+          description: 'The provider is not in the catalogue, or the consent token does not exist'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2426,39 +2391,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnection'
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
-    put:
-      tags: [Fiscal Connection Config]
-      summary: Update a connection
-      operationId: updateFiscalConnection
-      parameters:
-        - $ref: '#/components/parameters/propertyIdHeader'
-        - name: connectionId
-          in: path
-          required: true
-          schema: {type: integer, format: int64}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/FiscalConnectionUpdateRequest'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/FiscalConnection'
-        '404':
-          $ref: '#/components/responses/404'
-      security:
-        - bearerAuth: [ ]
-        - oauth2: [ write:reservation ]
     delete:
       tags: [Fiscal Connection Config]
       summary: Disconnect a connection
@@ -2472,8 +2407,6 @@ paths:
       responses:
         '204':
           description: Disconnected
-        '400':
-          $ref: '#/components/responses/400'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2512,9 +2445,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '403':
-          $ref: '#/components/responses/403'
-        '404':
-          $ref: '#/components/responses/404'
+          description: |
+            The consent token matches no unused OAuth-handoff consent ticket for the connection, or the call does not
+            come from the provider's OAuth client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
       security: [{bearerAuth: []}]
 
   /fiscal-document/v1/fiscalization/connections/{connectionId}/pause:
@@ -2535,8 +2472,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnection'
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2559,8 +2494,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnection'
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2590,10 +2523,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalizationSeriesResponse'
-        '400':
-          $ref: '#/components/responses/400'
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2623,10 +2552,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalizationSeriesResponse'
-        '400':
-          $ref: '#/components/responses/400'
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2649,8 +2574,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnectionTestResult'
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
@@ -2679,8 +2602,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalizationCertificateStatus'
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
@@ -2721,8 +2642,8 @@ paths:
       responses:
         '204':
           description: Certificate uploaded and submitted for verification
-        '400':
-          $ref: '#/components/responses/400'
+        '413':
+          $ref: '#/components/responses/413'
         '422':
           description: Invalid certificate (rejected by provider)
           content:
@@ -2771,10 +2692,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GetLogoResponse'
-        '400':
-          $ref: '#/components/responses/400'
-        '404':
-          $ref: '#/components/responses/404'
+        '413':
+          $ref: '#/components/responses/413'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2791,8 +2710,6 @@ paths:
       responses:
         '204':
           description: Logo deleted
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2848,10 +2765,8 @@ paths:
               schema:
                 type: string
                 example: 'attachment; filename="saft-2024-03.xml"'
-        '400':
-          description: Invalid parameters
         '404':
-          description: Connection not registered or report not available
+          description: Connection or provider registration not found
       security:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
@@ -2890,8 +2805,6 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
@@ -2934,13 +2847,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnection'
-        '400':
-          $ref: '#/components/responses/400'
+        '404':
+          description: 'The connection does not exist for the property, or the property has no registration with the connection''s provider'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '409':
           description: |
             The request would change the legal name or legal details of a tax registration that is already in
             use. They can only be changed while no other property uses the registration and it is not
-            registered or in progress.
+            registered or in progress. It is also returned when the tax id is already registered by another
+            property that this one cannot take over, and when the selected tax registration is not registered
+            on this channel.
+        '422':
+          $ref: '#/components/responses/422'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -2969,8 +2890,6 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-        '404':
-          $ref: '#/components/responses/404'
       security:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
@@ -3013,12 +2932,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProviderOptionsReplaceResponse'
-        '400':
-          $ref: '#/components/responses/400'
-        '403':
-          $ref: '#/components/responses/403'
-        '404':
-          $ref: '#/components/responses/404'
       security: [{bearerAuth: []}]
 
   /fiscal-document/v1/fiscalization/connections/drafts:
@@ -3043,6 +2956,9 @@ paths:
     put:
       tags: [Fiscal Connection Config]
       summary: Upsert a registration draft
+      description: >-
+        Refused with 400 once the provider has a connection on the property, since a draft only holds a setup
+        that has not created its connection yet.
       operationId: upsertFiscalConnectionDraft
       parameters:
         - $ref: '#/components/parameters/propertyIdHeader'
@@ -3063,8 +2979,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalConnectionDraft'
-        '400':
-          $ref: '#/components/responses/400'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -3121,8 +3035,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalRoutingListResponse'
-        '400':
-          $ref: '#/components/responses/400'
+        '404':
+          description: 'A connection in the routing rules is not on the property, or its provider is not in the catalogue'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -3160,7 +3078,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/FiscalRoutingRule'
         '404':
-          $ref: '#/components/responses/404'
+          description: 'The connection for the rule is not on the property, or its provider is not in the catalogue'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
       security:
         - bearerAuth: [ ]
         - oauth2: [ write:reservation ]
@@ -3206,20 +3128,20 @@ components:
         type: string
         minLength: 1
   responses:
-    400:
-      description: Bad Request
+    409:
+      description: Conflict
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-    403:
-      description: Access denied
+    413:
+      description: 'Payload too large: the uploaded file exceeds the size limit'
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-    404:
-      description: Not found
+    422:
+      description: Rejected by the fiscalization provider
       content:
         application/json:
           schema:
@@ -3323,6 +3245,7 @@ components:
         connection:
           type: object
           nullable: true
+          description: For a flow following another flow's configuration (`inheritsFrom`), the connection it resolves to.
           properties:
             id: {type: integer, format: int64}
             provider: {type: string}
@@ -3391,6 +3314,9 @@ components:
         visual:
           $ref: '#/components/schemas/FiscalProviderVisual'
         enabled: {type: boolean}
+        locked:
+          type: boolean
+          description: The property lacks the Billing Portal feature for this provider.
 
     FiscalProviderOnboardingStep:
       type: object
@@ -3599,20 +3525,15 @@ components:
 
     FiscalConnectionCreateRequest:
       type: object
-      required: [providerId, data]
+      required: [providerId]
       properties:
         providerId: {type: string}
         data:
           type: object
           additionalProperties: true
+          deprecated: true
+          description: Ignored. Each onboarding step saves its own data through the connection's section endpoint.
         consentToken: {type: string}
-
-    FiscalConnectionUpdateRequest:
-      type: object
-      properties:
-        sections:
-          type: object
-          additionalProperties: true
 
     FiscalConnectionTestResult:
       type: object
