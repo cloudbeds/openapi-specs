@@ -3288,7 +3288,7 @@ components:
         id: {type: string}
         code:
           type: string
-          enum: [invopop, fonoa, fiskaly, fiscaltrust, moloni, epson, protel, fact, hostkit, fiscobridge, ephyr, digifact, agtech]
+          enum: [invopop, fonoa, fiskaly, fiscaltrust, moloni, epson, protel, fact, hostkit, fiscobridge, ephyr, digifact, agtech, facturalista, migrate]
         name: {type: string}
         description: {type: string}
         channel:
@@ -4953,6 +4953,12 @@ components:
             set for a document issued in another currency, at the exchange rate locked when it was issued.
         folioId:
           type: string
+        originalFolioId:
+          type: string
+          description: >-
+            Folio the line was on when it was invoiced; a credit note's line carries its parent invoice's folio.
+            Set only when the line has since moved to another folio (then differs from folioId); null when it
+            hasn't moved or the folio wasn't recorded.
         status:
           type: string
           enum: [PENDING, POSTED]
