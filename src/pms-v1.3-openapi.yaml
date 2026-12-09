@@ -6690,7 +6690,7 @@ components:
                                         type: boolean
                                         nullable: true
                                     guestPricing:
-                                        description: 'Guest pricing data if applicable. Note: the number of applicable keys varies here based on the occupancy settings for the room type.'
+                                        description: 'For rates that do not use Age Policy pricing, sending at least one extra-guest price uses the submitted prices for the specified dates. Guest slots that are not sent are not charged. Rates that use Age Policy pricing keep their existing extra-guest pricing mode. Note: the number of applicable keys varies here based on the occupancy settings for the room type.'
                                         type: object
                                         properties:
                                             adult1:
