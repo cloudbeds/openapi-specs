@@ -3680,7 +3680,7 @@ paths:
       tags:
         - 'Digital Marketing'
       summary: 'Get daily Digital Marketing performance.'
-      description: 'Returns Digital Marketing performance per property, day and campaign type: impressions, clicks, spend, attributed reservations and revenue, for the properties named in the required x-property-id header. Covers every requested property or none: if the API key or app cannot access a requested property, the property''s account status does not allow API access, or the export is not enabled for it, the whole call fails with HTTP 403, listing the rejected property IDs when the denial can be attributed to specific properties. The token must carry the read:marketingPerformance scope, whatever other access it has: select "Read Digital Marketing performance (clicks, spend, bookings, revenue)" when creating the API key, or request the scope in the OAuth app. Up to 50 properties and 90 days per call, and 20 calls per minute per API client (HTTP 429 with a Retry-After header above that). JSON responses are paged with limit and offset over rows sorted by propertyId (as a number), date and campaignType in the order METASEARCH, METASEARCH_MANAGED, PMAX, PMAX_MANAGED, RETARGETING, OTA_TRAVEL_ADS; keep paging until a page has fewer than limit rows. Spend is converted from USD with the daily exchange rate of each row''s date, so for past dates it can differ from the Performance Dashboard cards, which use today''s rate. Rows of the last 14 days are PROVISIONAL. Accept: text/csv returns the same fields for the whole date range as one CSV document, not paged, with a header row naming each field, where spendUsd, spend and revenue are plain decimal amounts in major currency units (spendUsd in USD, spend and revenue in the currency named by currencyCode) and an omitted field is an empty cell; application/json or an omitted Accept returns JSON; anything else is answered with HTTP 406.'
+      description: 'Returns Digital Marketing performance per property, day and campaign type: impressions, clicks, spend, attributed reservations and revenue, for the properties named in the required x-property-id header. Covers every requested property or none: if the API key or app cannot access a requested property, or the property''s account status does not allow API access, the whole call fails with HTTP 403, listing the rejected property IDs when the denial can be attributed to specific properties. An API key created by a property needs the API Credentials add-on on that property: without it, no user at the property can create the key, and calls with an existing key are refused. The token must carry the read:marketingPerformance scope, whatever other access it has: select "Read Digital Marketing performance (clicks, spend, bookings, revenue)" when creating the API key, or request the scope in the OAuth app. Up to 50 properties and 90 days per call, and 20 calls per minute per API client (HTTP 429 with a Retry-After header above that). JSON responses are paged with limit and offset over rows sorted by propertyId (as a number), date and campaignType in the order METASEARCH, METASEARCH_MANAGED, PMAX, PMAX_MANAGED, RETARGETING, OTA_TRAVEL_ADS; keep paging until a page has fewer than limit rows. Spend is converted from USD with the daily exchange rate of each row''s date, so for past dates it can differ from the Performance Dashboard cards, which use today''s rate. Rows of the last 14 days are PROVISIONAL. Accept: text/csv returns the same fields for the whole date range as one CSV document, not paged, with a header row naming each field, where spendUsd, spend and revenue are plain decimal amounts in major currency units (spendUsd in USD, spend and revenue in the currency named by currencyCode) and an omitted field is an empty cell; application/json or an omitted Accept returns JSON; anything else is answered with HTTP 406.'
       operationId: 'MarketingPerformanceController::daily'
       parameters:
         -
@@ -3769,7 +3769,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ForbiddenResponseSchema'
         '403':
-          description: 'The whole request is rejected: the token lacks read:marketingPerformance, or a requested property is not accessible, has an account status without API access, or does not have the export enabled. The body carries a code (MISSING_SCOPE, ACCESS_DENIED, PROPERTY_ACCOUNT_INACTIVE or EXPORT_NOT_ENABLED), plus rejectedPropertyIds when the denial can be attributed to specific properties. A partner app or any other client type without the scope is refused earlier, by the shared layer, with application/json and a body that carries only message.'
+          description: 'The whole request is rejected: the token lacks read:marketingPerformance, or a requested property is not accessible or has an account status without API access. The body carries a code (MISSING_SCOPE, ACCESS_DENIED, PROPERTY_ACCOUNT_INACTIVE, or EXPORT_NOT_ENABLED when Digital Marketing data export is not available for the property), plus rejectedPropertyIds when the denial can be attributed to specific properties. A partner app or any other client type without the scope is refused earlier, by the shared layer, with application/json and a body that carries only message.'
           content:
             application/problem+json:
               schema:
@@ -3972,7 +3972,7 @@ paths:
         -
           name: filters
           in: query
-          description: 'Filter the list. Each clause is written field:operator:value, and multiple clauses are separated by a semicolon (;) — not a comma, which the sort parameter uses. Clauses are combined with AND; grouping and OR are not supported here. Supported fields: isActive (equals), isDerived (equals), promoCode (contains), code (contains), category (equals, in), status (equals, in), policyId (equals, in), segmentId (equals, in), derivedRatePlanId (equals, in, is_null, is_not_null), sources (in), addonId (equals, in). A status filter takes one of active, expired, no-intervals, disabled; with `in`, several separated by a comma. It is applied before limit and offset, so a page and its total both describe the rate plans in those statuses. sources takes source codes and matches the rate plans that have any of them (sources:in:s-1,s-2), not the rate plans that have all of them. addonId matches the rate plans that have any of the add-ons, each rate plan once. The in operator takes a comma-separated list of up to 100 values (policyId:in:1,2,3); is_null and is_not_null take no value (derivedRatePlanId:is_null). derivedRatePlanId takes 0 for the property base rate, alone or in a list (derivedRatePlanId:in:0,12), and 0 matches plans with no parent plan. derivedRatePlanId:is_null matches plans with no parent plan, which includes plans derived from the base rate; derivedRatePlanId:is_not_null matches plans whose parent is another rate plan. None of these checks isDerived, so add isDerived:equals:true to keep derived plans only. policyId, segmentId, derivedRatePlanId, sources and addonId are filters only and cannot be sorted on.'
+          description: 'Filter the list. Each clause is written field:operator:value, and multiple clauses are separated by a semicolon (;) — not a comma, which the sort parameter uses. Clauses are combined with AND; grouping and OR are not supported here. Supported fields: isActive (equals), isDerived (equals), promoCode (contains), code (contains), category (equals, in), status (equals, in), policyId (equals, in), segmentId (equals, in), derivedRatePlanId (equals, in, is_null, is_not_null), sources (in), addonId (equals, in), mealPlans (in). A status filter takes one of active, expired, no-intervals, disabled; with `in`, several separated by a comma. It is applied before limit and offset, so a page and its total both describe the rate plans in those statuses. sources takes source codes and matches the rate plans that have any of them (sources:in:s-1,s-2), not the rate plans that have all of them. addonId matches the rate plans that have any of the add-ons, each rate plan once. mealPlans takes the meal plan keys all-inclusive, breakfast, lunch, dinner and matches the rate plans whose mealPlans list has any of them (mealPlans:in:breakfast,dinner). The in operator takes a comma-separated list of up to 100 values (policyId:in:1,2,3); is_null and is_not_null take no value (derivedRatePlanId:is_null). derivedRatePlanId takes 0 for the property base rate, alone or in a list (derivedRatePlanId:in:0,12), and 0 matches plans with no parent plan. derivedRatePlanId:is_null matches plans with no parent plan, which includes plans derived from the base rate; derivedRatePlanId:is_not_null matches plans whose parent is another rate plan. None of these checks isDerived, so add isDerived:equals:true to keep derived plans only. policyId, segmentId, derivedRatePlanId, sources, addonId and mealPlans are filters only and cannot be sorted on.'
           required: false
           schema:
             type: string
@@ -3990,7 +3990,7 @@ paths:
         -
           name: sort
           in: query
-          description: 'Sort the list. Supported fields: createdAt, updatedAt, isActive, code, category, status, name, internalName, derivedFrom, pricing, promoCode, segment, expirationDate. Multiple fields are separated by a comma (,), and each may carry a direction written as field:asc or field:desc; a field given on its own sorts ascending. status sorts in the order active, expired, no-intervals, disabled (reversed for desc). category sorts alphabetically by its value. name sorts by the name in one language (see the description of the operation), without regard to case; the rate plans with no name come last in both directions. internalName sorts the same way by the internal name. derivedFrom sorts by the name of the parent rate plan; the rate plans derived from the base rate come before the others in ascending order. pricing sorts by derivedValue. promoCode sorts by the promo code, segment by the name of the market segment, and expirationDate by the latest end date of the intervals. For these six fields, the rate plans with no value (not derived, no promo code, no market segment, no interval or an interval with no end date) come last in both directions. When omitted, the list is returned newest first (createdAt descending).'
+          description: 'Sort the list. Supported fields: createdAt, updatedAt, isActive, code, category, status, name, internalName, derivedFrom, pricing, promoCode, segment, expirationDate, startDate. Multiple fields are separated by a comma (,), and each may carry a direction written as field:asc or field:desc; a field given on its own sorts ascending. status sorts in the order active, expired, no-intervals, disabled (reversed for desc). category sorts alphabetically by its value. name sorts by the name in one language (see the description of the operation), without regard to case; the rate plans with no name come last in both directions. internalName sorts the same way by the internal name. derivedFrom sorts by the name of the parent rate plan; the rate plans derived from the base rate come before the others in ascending order. pricing sorts by derivedValue. promoCode sorts by the promo code, segment by the name of the market segment, expirationDate by the latest end date of the intervals, and startDate by the earliest start date of the intervals, expired intervals included. For these fields, the rate plans with no value (not derived, no promo code, no market segment, no interval, an interval with no end date for expirationDate, no interval with a start date for startDate) come last in both directions. When omitted, the list is returned newest first (createdAt descending).'
           required: false
           schema:
             type: string
@@ -4316,6 +4316,65 @@ paths:
         -
           default:
             - 'write:rate'
+  /rooms/v1/labels:
+    get:
+      tags:
+        - Rooms
+      summary: 'Get room labels catalog'
+      description: 'Returns room labels with their translated names and accommodation privacy codes. The first property id in x-property-id decides which feature-gated labels are returned.'
+      operationId: 'RoomLabelCatalogController::getLabels'
+      parameters:
+        -
+          name: x-property-id
+          in: header
+          description: 'A numeric, comma-separated string representing the property IDs, sent in the header.'
+          required: true
+          schema:
+            type: string
+            example: '1,2,3'
+        -
+          name: Accept-Language
+          in: header
+          description: 'RFC 5646 language preferences used for negotiation (e.g. es-ES, en;q=0.8).'
+          required: false
+          schema:
+            type: string
+            example: 'es-ES, en;q=0.8'
+      responses:
+        '200':
+          description: 'A list of room labels in the catalog.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetRoomLabelsResponseSchema'
+        '400':
+          description: 'Missing or invalid x-property-id header'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponseSchema'
+        '401':
+          description: 'Unauthorized response'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenResponseSchema'
+        '403':
+          description: 'Forbidden response'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenResponseSchema'
+        '500':
+          description: 'Internal server error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorResponseSchema'
+      security:
+        -
+          default:
+            - 'hotel:read'
   '/smart-policies/v1/reservations/{reservationId}/policy-information':
     get:
       tags:
@@ -12822,19 +12881,45 @@ components:
       required:
         - paymentStatus
         - alreadyProcessed
+        - outcome
+        - retryable
       properties:
         paymentStatus:
-          description: 'The persisted payment status after dispatch (successful | failed | canceled | scheduled). Null only when the dispatch was not attempted (e.g. notYetDue with no prior status).'
+          description: 'The payment status after dispatch, such as successful, failed or canceled. scheduled when the payment was not charged and will run later (notYetDue, tryLater). For notSchedulable it is the current payment status, or scheduled when the payment has no execution date.'
           type: string
           example: successful
           nullable: true
         alreadyProcessed:
-          description: 'True when the persisted payment was already in a terminal state and the dispatch was a no-op idempotent retry.'
+          description: 'True when a retry skipped dispatch because the payment was terminal or authorization was in progress.'
           type: boolean
           example: false
-        errorMessage:
-          description: 'Human-readable gateway error detail when paymentStatus="failed"; null otherwise.'
+        outcome:
+          description: 'The dispatch outcome.'
           type: string
+          enum:
+            - processed
+            - alreadyProcessed
+            - cancelled
+            - failed
+            - notYetDue
+            - notSchedulable
+            - tryLater
+          example: processed
+        errorMessage:
+          description: 'Human-readable error detail when outcome is failed; null otherwise.'
+          type: string
+          nullable: true
+        errorCode:
+          description: 'Machine-readable reason when available for a failure or temporary block; null otherwise.'
+          type: string
+          nullable: true
+        retryable:
+          description: 'True when a replacement payment was created that the caller can execute to retry.'
+          type: boolean
+          example: false
+        retryPaymentId:
+          description: 'Identifier of the replacement payment to execute when retryable is true; null otherwise.'
+          type: integer
           nullable: true
       type: object
     ExecuteScheduledPaymentResponseSchema:
@@ -12843,7 +12928,25 @@ components:
         - data
       properties:
         data:
-          $ref: '#/components/schemas/ExecuteScheduledPaymentDataSchema'
+          anyOf:
+            -
+              $ref: '#/components/schemas/LegacyExecuteScheduledPaymentDataSchema'
+            -
+              $ref: '#/components/schemas/ExecuteScheduledPaymentDataSchema'
+      type: object
+    LegacyExecuteScheduledPaymentDataSchema:
+      required:
+        - paymentStatus
+        - alreadyProcessed
+      properties:
+        paymentStatus:
+          type: string
+          nullable: true
+        alreadyProcessed:
+          type: boolean
+        errorMessage:
+          type: string
+          nullable: true
       type: object
     NextActionResponseSchema:
       required:
@@ -13195,6 +13298,11 @@ components:
           type: integer
           example: 321
           nullable: true
+        photo:
+          description: 'ID of an uploaded image file of the property to use as the photo of the rate plan. The file must not be in use.'
+          type: integer
+          example: 4567
+          nullable: true
       type: object
     RatePlanDeleteRequestSchema:
       required:
@@ -13545,6 +13653,11 @@ components:
           description: 'Policy ID associated with the rate plan.'
           type: integer
           example: 321
+          nullable: true
+        photo:
+          description: 'ID of an uploaded image file of the property to use as the photo of the rate plan. An unused file ID replaces the photo. Set to null to remove the photo, or omit the field to keep the current photo.'
+          type: integer
+          example: 4567
           nullable: true
       type: object
     RatePlanAvailabilityListRequestSchema:
@@ -13911,6 +14024,17 @@ components:
           type: integer
           nullable: true
       type: object
+    RatePlanPhotoResponseSchema:
+      properties:
+        id:
+          description: 'ID of the uploaded image file. Send it as `photo` to keep or set this photo.'
+          type: string
+          example: '4567'
+        url:
+          description: 'Public URL of the image, at thumbnail size when the file has a thumbnail.'
+          type: string
+          example: 'https://cdn.example.com/uploads/1234/standard-rate_thumb.jpg'
+      type: object
     RatePlanResponseSchema:
       required:
         - mealPlans
@@ -14064,6 +14188,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RatePlanDerivationRuleResponseSchema'
+        photo:
+          oneOf:
+            -
+              $ref: '#/components/schemas/RatePlanPhotoResponseSchema'
+          nullable: true
+          description: 'Photo of the rate plan. Absent when the rate plan has no photo.'
+        startDate:
+          description: 'The earliest start date of the rate plan''s intervals, expired intervals included. Null, and left out of the response, when no interval of the rate plan has a start date.'
+          type: string
+          format: date
+          example: '2025-07-03'
+          nullable: true
       type: object
     RatePlanAvailabilityDayResponseSchema:
       required:
@@ -14499,12 +14635,6 @@ components:
           description: 'Door lock integration identifier (null to clear).'
           type: string
           example: DL-8842
-          nullable: true
-        unitLength:
-          description: 'Physical length of the unit in meters, whatever the property''s measurement unit; null clears it. Rounded to two decimals; must be above 0 and at most 9999.99.'
-          type: number
-          format: float
-          example: 9.91
           nullable: true
       type: object
     PlaceRoomsOutOfServiceRequest:
@@ -15203,17 +15333,17 @@ components:
         - accommodationPrivacyCode
       properties:
         code:
-          description: 'Unique label code'
+          description: 'Unique label code in kebab case. It does not change with Accept-Language.'
           type: string
-          example: STUDIO_APARTMENT
+          example: studio
         title:
-          description: 'Translated label title'
+          description: 'Label title, translated with Accept-Language'
           type: string
           example: 'Studio Apartment'
         category:
-          description: 'Label category code'
+          description: 'Category name, translated with Accept-Language. It changes per language, so do not use it as an identifier.'
           type: string
-          example: APARTMENT
+          example: Studio
         accommodationPrivacyCode:
           description: 'Accommodation privacy code'
           type: string
@@ -15236,7 +15366,6 @@ components:
         - nameLangs
         - descriptionLangs
         - doorlockId
-        - unitLength
       properties:
         id:
           description: 'Unit ID'
@@ -15290,12 +15419,6 @@ components:
           description: 'Door lock integration identifier.'
           type: string
           example: DL-8842
-          nullable: true
-        unitLength:
-          description: 'Physical length of the unit in meters, whatever the property''s measurement unit. Null when the property has not set one.'
-          type: number
-          format: float
-          example: 9.91
           nullable: true
       type: object
     AddedItemPreviewInputSchema:
@@ -15791,6 +15914,7 @@ components:
         - policyText
         - scheduledPayments
         - policyTextSource
+        - stayChange
       properties:
         policyText:
           oneOf:
@@ -15811,6 +15935,12 @@ components:
             - legacy
           example: smart
           nullable: true
+        stayChange:
+          oneOf:
+            -
+              $ref: '#/components/schemas/StayChangeSchema'
+          nullable: true
+          description: 'Whether the guest may still change the stay, as a guest stay change is checked on save. Null when it could not be determined, or when guest stay changes are not enabled for the property.'
       type: object
     DisableSmartPolicyResponseSchema:
       required:
@@ -16383,6 +16513,35 @@ components:
           items:
             type: string
             example: '9990101'
+      type: object
+    StayChangeSchema:
+      required:
+        - allowedUntil
+        - unavailableReason
+        - smartPolicyEnabled
+      properties:
+        allowedUntil:
+          description: 'Exact ISO 8601 datetime until which the guest may change dates, room type or occupancy. It is returned even once it has passed. Null whenever unavailableReason is set.'
+          type: string
+          format: date-time
+          example: '2027-07-07T23:59:00-07:00'
+          nullable: true
+        unavailableReason:
+          description: 'Why guest stay changes are never allowed for this reservation: it is a day use (DAY_USE), it has a split stay (SPLIT_STAY), it has add-ons added by hand (ADDONS_NOT_SUPPORTED), its booking source is not one whose payments smart policies re-plan after a change (SOURCE_NOT_ALLOWED), its policy has no free-cancellation period (NO_FREE_PERIOD), or it has no smart policy window to check (NO_POLICY_WINDOW). Null when the window is given in allowedUntil.'
+          type: string
+          enum:
+            - DAY_USE
+            - SPLIT_STAY
+            - ADDONS_NOT_SUPPORTED
+            - SOURCE_NOT_ALLOWED
+            - NO_FREE_PERIOD
+            - NO_POLICY_WINDOW
+          example: null
+          nullable: true
+        smartPolicyEnabled:
+          description: 'Whether the reservation''s Smart Policy is enabled.'
+          type: boolean
+          example: true
       type: object
     AddonSchema:
       required:
@@ -17283,7 +17442,7 @@ components:
             - active
             - inactive
         taxIds:
-          description: 'IDs of the covered taxes, each the newest version of its tax.'
+          description: 'IDs of every version of each covered tax, ascending. Editing a tax saves it under a new ID, and a posted tax line keeps the ID it was charged under.'
           type: array
           items:
             type: integer
@@ -17515,6 +17674,9 @@ tags:
   -
     name: 'Rate Plans'
     description: 'Rate Plans'
+  -
+    name: Rooms
+    description: Rooms
   -
     name: 'Smart Policies'
     description: 'Smart Policies'
