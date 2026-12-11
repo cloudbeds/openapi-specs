@@ -13303,6 +13303,62 @@ components:
           type: integer
           example: 4567
           nullable: true
+        minLosMode:
+          description: 'Where a derived rate plan takes the minimum length of stay from. `inherit`: from the source in inheritFrom. `custom`: from the intervals of this rate plan. `inherit` is rejected for a rate plan that is not derived, and when an interval of the request has a value for this restriction. A day-use rate plan never inherits: `inherit` is stored as `custom`, with no error. The field has no effect on a property that does not have restriction inheritance.'
+          type: string
+          default: custom
+          enum:
+            - inherit
+            - custom
+          example: custom
+        maxLosMode:
+          description: 'The same as minLosMode, for the maximum length of stay.'
+          type: string
+          default: custom
+          enum:
+            - inherit
+            - custom
+          example: custom
+        cutOffMode:
+          description: 'The same as minLosMode, for the cut-off.'
+          type: string
+          default: custom
+          enum:
+            - inherit
+            - custom
+          example: custom
+        lastMinuteBookingMode:
+          description: 'The same as minLosMode, for the last-minute booking.'
+          type: string
+          default: custom
+          enum:
+            - inherit
+            - custom
+          example: custom
+        closedToArrivalMode:
+          description: 'The same as minLosMode, for closed to arrival.'
+          type: string
+          default: custom
+          enum:
+            - inherit
+            - custom
+          example: custom
+        closedToDepartureMode:
+          description: 'The same as minLosMode, for closed to departure.'
+          type: string
+          default: custom
+          enum:
+            - inherit
+            - custom
+          example: custom
+        inheritFrom:
+          description: 'The source of the restrictions that a derived rate plan inherits. `parent`: the rate plan it is derived from. `base`: the base rate of the property. A rate plan with a parent always uses `parent` on a property that cannot choose the source.'
+          type: string
+          default: parent
+          enum:
+            - base
+            - parent
+          example: parent
       type: object
     RatePlanDeleteRequestSchema:
       required:
@@ -13473,12 +13529,12 @@ components:
           example: 1
           nullable: true
         closedToArrival:
-          description: 'Closed to arrival: when true, guests cannot start a stay on dates within this interval.'
+          description: 'Closed to arrival on every day of the interval: true, guests cannot start a stay on its dates; false, they can on every day. closedToArrivalDays wins when both are sent.'
           type: boolean
           example: false
           nullable: true
         closedToDeparture:
-          description: 'Closed to departure: when true, guests cannot end a stay on dates within this interval.'
+          description: 'Closed to departure on every day of the interval: true, guests cannot end a stay on its dates; false, they can on every day. closedToDepartureDays wins when both are sent.'
           type: boolean
           example: false
           nullable: true
@@ -13501,6 +13557,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RatePlanDerivationRuleRequestSchema'
+          nullable: true
+        closedToArrivalDays:
+          description: 'Days of the week closed to arrival: guests cannot start a stay on the dates of the interval that fall on these days. 0 = Sunday to 6 = Saturday. A non-empty list requires days, and each listed day must have a rate there. For an allotment block rate plan, the list must be empty or include every day with a rate. If the plan inherits closed to arrival, omit this field or send null or an empty list. Otherwise, a list replaces the stored days; an empty list opens every day and does not require days. Null or omitted: the interval keeps its stored days unless closedToArrival is true or false.'
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          example:
+            - 5
+            - 6
+          nullable: true
+        closedToDepartureDays:
+          description: 'Days of the week closed to departure: guests cannot end a stay on the dates of the interval that fall on these days. 0 = Sunday to 6 = Saturday. A non-empty list requires days, and each listed day must have a rate there. For an allotment block rate plan, the list must be empty or include every day with a rate. If the plan inherits closed to departure, omit this field or send null or an empty list. Otherwise, a list replaces the stored days; an empty list opens every day and does not require days. Null or omitted: the interval keeps its stored days unless closedToDeparture is true or false.'
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          example:
+            - 0
           nullable: true
       type: object
     RatePlanSingleRequestSchema:
@@ -13633,7 +13710,7 @@ components:
           additionalProperties:
             type: string
         intervals:
-          description: 'List of rate plan intervals.'
+          description: 'List of rate plan intervals. A list replaces all current intervals. Omitted or null leaves the current intervals unchanged; an empty array removes all of them.'
           type: array
           items:
             $ref: '#/components/schemas/RatePlanIntervalRequestSchema'
@@ -13659,6 +13736,55 @@ components:
           type: integer
           example: 4567
           nullable: true
+        minLosMode:
+          description: 'Where a derived rate plan takes the minimum length of stay from. `inherit`: from the source in inheritFrom. `custom`: from the intervals of this rate plan. `inherit` is rejected for a rate plan that is not derived, and when an interval of the request has a value for this restriction. A request that sets derivedRatePlanId to null can send back the `inherit` that the rate plan had: the mode is stored as `custom`. A day-use rate plan never inherits: `inherit` is stored as `custom`, with no error. Omit the field to keep the stored value. The field has no effect on a property that does not have restriction inheritance.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+        maxLosMode:
+          description: 'The same as minLosMode, for the maximum length of stay.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+        cutOffMode:
+          description: 'The same as minLosMode, for the cut-off.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+        lastMinuteBookingMode:
+          description: 'The same as minLosMode, for the last-minute booking.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+        closedToArrivalMode:
+          description: 'The same as minLosMode, for closed to arrival.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+        closedToDepartureMode:
+          description: 'The same as minLosMode, for closed to departure.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+        inheritFrom:
+          description: 'The source of the restrictions that a derived rate plan inherits. `parent`: the rate plan it is derived from. `base`: the base rate of the property. A rate plan with a parent always uses `parent` on a property that cannot choose the source. Omit the field to keep the stored value.'
+          type: string
+          enum:
+            - base
+            - parent
+          example: parent
       type: object
     RatePlanAvailabilityListRequestSchema:
       required:
@@ -13942,12 +14068,12 @@ components:
           example: 1
           nullable: true
         closedToArrival:
-          description: 'Closed to arrival: when true, guests cannot start a stay on dates within this interval.'
+          description: 'Closed to arrival on every day of the interval: true when closedToArrivalDays holds every day of the interval.'
           type: boolean
           example: false
           nullable: true
         closedToDeparture:
-          description: 'Closed to departure: when true, guests cannot end a stay on dates within this interval.'
+          description: 'Closed to departure on every day of the interval: true when closedToDepartureDays holds every day of the interval.'
           type: boolean
           example: false
           nullable: true
@@ -14003,6 +14129,25 @@ components:
           items:
             $ref: '#/components/schemas/RatePlanDerivationRuleResponseSchema'
           nullable: true
+        closedToArrivalDays:
+          description: 'Days of the week closed to arrival: guests cannot start a stay on the dates of the interval that fall on these days. 0 = Sunday to 6 = Saturday, the keys of days, ascending. Empty when arrivals are open every day.'
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          example:
+            - 5
+            - 6
+        closedToDepartureDays:
+          description: 'Days of the week closed to departure: guests cannot end a stay on the dates of the interval that fall on these days. 0 = Sunday to 6 = Saturday, the keys of days, ascending. Empty when departures are open every day.'
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+          example:
+            - 0
       type: object
     RatePlanListResponseSchema:
       required:
@@ -14199,6 +14344,62 @@ components:
           type: string
           format: date
           example: '2025-07-03'
+          nullable: true
+        minLosMode:
+          description: 'Where a derived rate plan takes the minimum length of stay from. `inherit`: from the source in inheritFrom. `custom`: from the intervals of this rate plan. Always `custom` for a rate plan that is not derived and for a day-use rate plan. Left out of the response for a property that does not have restriction inheritance.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+          nullable: true
+        maxLosMode:
+          description: 'The same as minLosMode, for the maximum length of stay.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+          nullable: true
+        cutOffMode:
+          description: 'The same as minLosMode, for the cut-off.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+          nullable: true
+        lastMinuteBookingMode:
+          description: 'The same as minLosMode, for the last-minute booking.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+          nullable: true
+        closedToArrivalMode:
+          description: 'The same as minLosMode, for closed to arrival.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+          nullable: true
+        closedToDepartureMode:
+          description: 'The same as minLosMode, for closed to departure.'
+          type: string
+          enum:
+            - inherit
+            - custom
+          example: custom
+          nullable: true
+        inheritFrom:
+          description: 'The source of the restrictions that a derived rate plan inherits. `parent`: the rate plan it is derived from. `base`: the base rate of the property. Always `parent` for a rate plan that is not derived. Left out of the response for a property that does not have restriction inheritance.'
+          type: string
+          enum:
+            - base
+            - parent
+          example: parent
           nullable: true
       type: object
     RatePlanAvailabilityDayResponseSchema:
