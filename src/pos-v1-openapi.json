@@ -5288,6 +5288,11 @@
             ],
             "title": "Schedule"
           },
+          "send_orders_enabled": {
+            "default": true,
+            "title": "Send Orders Enabled",
+            "type": "boolean"
+          },
           "type": {
             "title": "Type",
             "type": "string"
@@ -5355,6 +5360,17 @@
               }
             ],
             "title": "Restaurant Enabled"
+          },
+          "send_orders_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send Orders Enabled"
           },
           "tips_enabled": {
             "anyOf": [
@@ -8267,6 +8283,11 @@
               }
             ],
             "title": "Schedule"
+          },
+          "send_orders_enabled": {
+            "default": true,
+            "title": "Send Orders Enabled",
+            "type": "boolean"
           },
           "type": {
             "title": "Type",
@@ -17048,7 +17069,7 @@
     },
     "/pos/outlets/{outlet_id}/settings": {
       "put": {
-        "description": "Updates how an outlet operates: tips, restaurant mode (tables and sections), accepted payment methods, automatic Dirty status after full payment (enabled by default), and the linked house account. Only the fields you send change.\n\nRequires management access (a Cloudbeds user access token); a POS device token gets `403`.",
+        "description": "Updates how an outlet operates: tips, restaurant mode (tables and sections), order sending to the kitchen (on by default for restaurant, bar and room service outlets), accepted payment methods, automatic Dirty status after full payment (enabled by default), and the linked house account. Only the fields you send change.\n\nRequires management access (a Cloudbeds user access token); a POS device token gets `403`.",
         "operationId": "updateOutletSettings",
         "parameters": [
           {
