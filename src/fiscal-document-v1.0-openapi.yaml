@@ -298,7 +298,12 @@ paths:
             parent, so the parent-child relationship for those has to be read from the same
             endpoint called without nestTaxes. A VAT tax is only ever returned together with its
             parent transaction: where the parent is not in the response, the tax is omitted
-            entirely rather than returned at the top level.
+            entirely rather than returned at the top level. A tax exemption, a
+            negative tax that lowers one tax, is nested with the tax it lowers and removed from the
+            top-level list: next to a nested VAT tax under that tax's parent, or inside the tax's
+            own taxes field when the tax stays in the top-level list. A void or routed copy of an
+            exemption carries no parent, so it stays in the top-level list. A property with no VAT
+            tax nests nothing, so its exemptions stay in the top-level list.
           required: false
           schema:
             type: boolean
@@ -764,7 +769,12 @@ paths:
             parent, so the parent-child relationship for those has to be read from the same
             endpoint called without nestTaxes. A VAT tax is only ever returned together with its
             parent transaction: where the parent is not part of the document, the tax is omitted
-            from the response entirely rather than returned at the top level.
+            from the response entirely rather than returned at the top level. A tax exemption, a
+            negative tax that lowers one tax, is nested with the tax it lowers and removed from the
+            top-level list: next to a nested VAT tax under that tax's parent, or inside the tax's
+            own taxes field when the tax stays in the top-level list. A void or routed copy of an
+            exemption carries no parent, so it stays in the top-level list. A property with no VAT
+            tax nests nothing, so its exemptions stay in the top-level list.
           required: false
           schema:
             type: boolean
@@ -1705,7 +1715,7 @@ paths:
     get:
       summary: Get property-level document settings
       operationId: getPropertySettings
-      description: Registry facts printed under the issuer on fiscal documents (e.g. Spain's tourism classification and registry code), the payment IBAN (used for the Swiss QR-bill), and whether folio exports print the footer disclaimers. Property-level, shared by every document kind.
+      description: Registry facts printed under the issuer on fiscal documents (e.g. Spain's tourism classification and registry code), the payment IBAN (used for the Swiss QR-bill), whether folio exports print the footer disclaimers, and the codes printed beside each document line. Property-level, shared by every document kind.
       security:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
@@ -1744,6 +1754,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PropertySettingsResponse'
+        '400':
+          description: Bad Request - a section failed validation (e.g. an invalid IBAN, or line classification codes for a property in a country without them, without a default code while enabled, with a missing or extra ref, or with two codes for the same row). Nothing is saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  "/fiscal-document/v1/configs/property-settings/line-classification-apps":
+    get:
+      summary: List the apps that can post custom items
+      operationId: getLineClassificationApps
+      description: The apps a property can save an APP line classification code for. These are the Point of Sale apps connected to the property, plus any app that already posted a custom item, connected or not. Sorted by name. Empty in a country without line classification codes. For the property settings screen; partner tokens are refused.
+      security:
+        - bearerAuth: [ ]
+        - oauth2: [ read:reservation ]
+      tags:
+        - Configs
+      parameters:
+        - $ref: "#/components/parameters/propertyIdHeader"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineClassificationAppsResponse'
   "/fiscal-document/v1/configs/preview":
     get:
       summary: Get PDF document preview
@@ -3317,6 +3352,12 @@ components:
         locked:
           type: boolean
           description: The property lacks the Billing Portal feature for this provider.
+        marketplaceAppId:
+          type: string
+          nullable: true
+          description: >-
+            Marketplace app (MyFrontDesk OAuth client id) backing a standalone provider in this
+            environment. Null for core providers and for a provider with no app configured.
 
     FiscalProviderOnboardingStep:
       type: object
@@ -6018,6 +6059,86 @@ components:
         showFooterDisclaimers:
           type: boolean
           description: The property's choice. Folio exports print the footer disclaimers regardless while the property is not allowed to hide them.
+    LineClassificationCodeRow:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          enum:
+            - ROOM_NIGHTS
+            - CANCELLATION_FEE
+            - NO_SHOW_FEE
+            - PRODUCT_CATEGORY
+            - UNCATEGORIZED_PRODUCTS
+            - APP
+            - FEE
+          description: The kind of charge the code applies to.
+        ref:
+          type: string
+          nullable: true
+          description: The product category id (PRODUCT_CATEGORY), app OAuth client_id (APP) or fee id (FEE). Not set for the other kinds.
+        code:
+          type: string
+          nullable: true
+          description: Free text, no format check. A blank or null code removes the row, so the charge uses the default code.
+    LineClassificationCodesUpdate:
+      type: object
+      required:
+        - enabled
+        - codes
+      properties:
+        enabled:
+          type: boolean
+          description: Whether documents show the codes. Only properties in a country that supports them can save codes.
+        defaultCode:
+          type: string
+          nullable: true
+          description: Used for every charge without a code of its own. Required when enabled.
+        codes:
+          type: array
+          x-valid-items: true
+          description: Replaces all stored rows, so an empty list clears them. Send the full list on every save. At most one row per kind and ref.
+          items:
+            $ref: '#/components/schemas/LineClassificationCodeRow'
+    LineClassificationCodesResponse:
+      type: object
+      description: Null until the property saves codes. Only properties in a country that supports them can save them.
+      required:
+        - enabled
+        - codes
+      properties:
+        enabled:
+          type: boolean
+        defaultCode:
+          type: string
+          nullable: true
+        codes:
+          type: array
+          description: Only rows with a code. A category, app or fee without a row uses the default code.
+          items:
+            $ref: '#/components/schemas/LineClassificationCodeRow'
+    LineClassificationApp:
+      type: object
+      required:
+        - clientId
+        - name
+      properties:
+        clientId:
+          type: string
+          description: The app's OAuth client_id, the ref of its APP code row.
+        name:
+          type: string
+    LineClassificationAppsResponse:
+      type: object
+      required:
+        - apps
+      properties:
+        apps:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineClassificationApp'
     PropertySettingsResponse:
       type: object
       properties:
@@ -6027,6 +6148,9 @@ components:
           $ref: '#/components/schemas/PaymentDetailsResponse'
         folioStatement:
           $ref: '#/components/schemas/FolioStatementResponse'
+        lineClassificationCodes:
+          $ref: '#/components/schemas/LineClassificationCodesResponse'
+          nullable: true
     PropertySettingsUpdateRequest:
       type: object
       properties:
@@ -6038,6 +6162,9 @@ components:
           nullable: false
         folioStatement:
           $ref: '#/components/schemas/FolioStatementUpdate'
+          nullable: false
+        lineClassificationCodes:
+          $ref: '#/components/schemas/LineClassificationCodesUpdate'
           nullable: false
     CropLogoRequest:
       type: object
