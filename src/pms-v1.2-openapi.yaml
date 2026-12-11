@@ -192,7 +192,7 @@ components:
                     description: 'Reservation identifier'
                     type: string
                 adjustmentID:
-                    description: 'Adjustment identifier'
+                    description: 'Adjustment identifier: the adjustmentID of the adjustment, or its accountingAdjustmentID where postAdjustment returned one.'
                     type: string
         PostDeleteAdjustmentResponse:
             type: object
@@ -251,6 +251,10 @@ components:
                         adjustmentID:
                             description: 'Adjustment transaction identifier'
                             type: string
+                        accountingAdjustmentID:
+                            description: "Identifier of the same adjustment in the Accounting Service. Null when the property's adjustments are not kept there. Where it is given, getAdjustment and deleteAdjustment accept it in place of adjustmentID."
+                            type: string
+                            nullable: true
                 message:
                     description: 'To be used in case any error occurs (if success = false). If success = true, it does not exist.'
                     type: string
@@ -2034,6 +2038,7 @@ components:
                                         - reservation
                                         - booking
                                         - card
+                                        - printed_confirmation
                 message:
                     description: 'To be used in case any error occurs (if success = false). If success = true, it does not exist.'
                     type: string
@@ -2078,7 +2083,7 @@ components:
                     nullable: true
                     default: input
                 displayed:
-                    description: '¹ Specify where this custom field to show up. reservation - applies the custom field to reservation interface in myfrontdesk booking - applies the custom field to the booking engine card - applies the custom field to Registration cards'
+                    description: '¹ Specify where this custom field to show up. reservation - applies the custom field to reservation interface in myfrontdesk booking - applies the custom field to the booking engine card - applies the custom field to Registration cards printed_confirmation - applies the custom field to printed confirmations when enabled. New fields are visible on printed confirmations even if this value is omitted. To hide a field on printed confirmations, change its visibility in the custom field settings.'
                     type: array
                     items:
                         type: string
@@ -2086,6 +2091,7 @@ components:
                             - reservation
                             - booking
                             - card
+                            - printed_confirmation
                     nullable: true
                 isPersonal:
                     description: "Specifies if the contents of this field may contain personal information. User's personal information may be removed upon request according to GDPR rules."
@@ -11379,7 +11385,7 @@ paths:
             tags:
                 - CustomFields
             summary: getCustomFields
-            description: 'Gets custom fields list<br /> ¹ data.displayed = "booking" - Display this field to guests on the booking engine.<br /> ¹ data.displayed = "reservation" - Add this field to the reservation folio for use by staff.<br /> ¹ data.displayed = "card" - Make this field available for registration cards.<br />'
+            description: 'Gets custom fields list<br /> ¹ data.displayed = "booking" - Display this field to guests on the booking engine.<br /> ¹ data.displayed = "reservation" - Add this field to the reservation folio for use by staff.<br /> ¹ data.displayed = "card" - Make this field available for registration cards.<br /> ¹ data.displayed = "printed_confirmation" - Make this field available for printed confirmations when enabled.<br />'
             responses:
                 200:
                     description: '200 Response'
