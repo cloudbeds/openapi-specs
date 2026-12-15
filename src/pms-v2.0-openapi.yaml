@@ -4047,6 +4047,14 @@ paths:
           schema:
             type: string
             example: '1,2,3'
+        -
+          name: Accept-Language
+          in: header
+          description: 'RFC 5646 language preferences used for negotiation (e.g. es-ES, en;q=0.8).'
+          required: false
+          schema:
+            type: string
+            example: 'es-ES, en;q=0.8'
       requestBody:
         description: 'Rate Plan data.'
         required: true
@@ -4216,6 +4224,14 @@ paths:
           schema:
             type: string
             example: '1,2,3'
+        -
+          name: Accept-Language
+          in: header
+          description: 'RFC 5646 language preferences used for negotiation (e.g. es-ES, en;q=0.8).'
+          required: false
+          schema:
+            type: string
+            example: 'es-ES, en;q=0.8'
         -
           name: id
           in: path
@@ -16516,6 +16532,8 @@ components:
           example: SCHEDULED_PAYMENT_INCREASED
         newReservationTotal:
           $ref: '#/components/schemas/MoneySchema'
+        excludedItemsTotal:
+          $ref: '#/components/schemas/MoneySchema'
         alreadyPaid:
           $ref: '#/components/schemas/MoneySchema'
         refundRequired:
@@ -16670,6 +16688,9 @@ components:
         - totalCanceledScheduled
         - smartPolicyEnabled
         - excludedPaymentIds
+        - hasOpenPayByLink
+        - hasChargeableCard
+        - hasOpenPaymentLink
       properties:
         scheduled:
           description: 'Smart Policy payments still scheduled for automatic execution, including future authorization holds.'
@@ -16714,6 +16735,18 @@ components:
           items:
             type: string
             example: '9990101'
+        hasOpenPayByLink:
+          description: 'Whether the reservation has an open Pay by Link that a card payment or a newly added card would cancel. Always false while Smart Policy is off or the feature is not enabled for the property.'
+          type: boolean
+          example: false
+        hasChargeableCard:
+          description: 'While hasOpenPayByLink is true, whether the reservation already has a card on file that Smart Policy can charge for its scheduled payments. Always false when hasOpenPayByLink is false.'
+          type: boolean
+          example: true
+        hasOpenPaymentLink:
+          description: 'While hasOpenPayByLink is true, whether at least one of the open links collects a payment. False when the only open links are Card Collect links, which stay open after a payment applied to Smart Policy that leaves no card on file. Always false when hasOpenPayByLink is false.'
+          type: boolean
+          example: true
       type: object
     StayChangeSchema:
       required:
