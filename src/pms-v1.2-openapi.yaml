@@ -9905,6 +9905,14 @@ components:
                                 description: 'RFC 3339 UTC archive time; present only when includeArchived=true; null on live rows'
                                 type: string
                                 nullable: true
+                            roomTypeNamePrev:
+                                description: 'Name before a rename made in the last 30 days, else null (always null on archived rows)'
+                                type: string
+                                nullable: true
+                            renamedAt:
+                                description: 'RFC 3339 UTC time of that rename; null when roomTypeNamePrev is null'
+                                type: string
+                                nullable: true
                 count:
                     description: 'Number of results in this page'
                     type: integer
@@ -10172,6 +10180,14 @@ components:
                                             description: 'RFC 3339 UTC archive time; null on live rows when opted in and enabled'
                                             type: string
                                             nullable: true
+                                        roomNamePrev:
+                                            description: 'Name before a rename made in the last 30 days, else null (always null on archived rows)'
+                                            type: string
+                                            nullable: true
+                                        renamedAt:
+                                            description: 'RFC 3339 UTC time of that rename; null when roomNamePrev is null'
+                                            type: string
+                                            nullable: true
                                         doorlockID:
                                             description: 'The doorlock ID for the room'
                                             type: string
@@ -10283,6 +10299,14 @@ components:
                                             type: string
                                         archivedAt:
                                             description: 'RFC 3339 UTC archive time; null on live rows when opted in and enabled'
+                                            type: string
+                                            nullable: true
+                                        roomNamePrev:
+                                            description: 'Name before a rename made in the last 30 days, else null (always null on archived rows)'
+                                            type: string
+                                            nullable: true
+                                        renamedAt:
+                                            description: 'RFC 3339 UTC time of that rename; null when roomNamePrev is null'
                                             type: string
                                             nullable: true
                 count:
