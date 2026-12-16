@@ -4968,10 +4968,32 @@
             ],
             "title": "Folio Status"
           },
+          "guest_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guest Name"
+          },
+          "has_signed_receipt": {
+            "default": false,
+            "description": "Whether a signed receipt is available to this caller.",
+            "title": "Has Signed Receipt",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "is_room_charge": {
+            "default": false,
+            "title": "Is Room Charge",
+            "type": "boolean"
           },
           "kitchen_stage": {
             "default": "not_sent",
@@ -5009,6 +5031,17 @@
               }
             ],
             "title": "Parent Order Id"
+          },
+          "reservation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Id"
           },
           "room_number": {
             "anyOf": [
@@ -11497,7 +11530,7 @@
     },
     "/pos/orders/": {
       "get": {
-        "description": "Lists the property's orders, newest first. Filter by `outlet_id`, `status`, `staff_id` (the server who owns the order) and `date`. List entries are summaries; fetch an order for its items.",
+        "description": "Lists the property's orders, newest first. Filter by `outlet_id`, `status`, `staff_id` (the staff member who opened the order), and order creation date. `date` selects one day; `date_from` and `date_to` are inclusive bounds and can be used independently. Filters combine, including `search`, a case-insensitive substring of the check number, display number, guest name, or room number. Omit `outlet_id` to include all outlets at the property. List entries identify room charges and include the reservation ID, falling back to the room-charge payment's folio target when no reservation is stored on the order. `has_signed_receipt` indicates whether a signed receipt is available to this caller. It is false when paperless receipts are disabled or the caller cannot read signed receipts. Fetch an order for its items.",
         "operationId": "listOrders",
         "parameters": [
           {
@@ -11565,6 +11598,78 @@
                 }
               ],
               "title": "Date"
+            }
+          },
+          {
+            "description": "First order creation date, inclusive.",
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First order creation date, inclusive.",
+              "title": "Date From"
+            }
+          },
+          {
+            "description": "Last order creation date, inclusive.",
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last order creation date, inclusive.",
+              "title": "Date To"
+            }
+          },
+          {
+            "description": "Case-insensitive substring of the check number, display number, guest name or room.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Case-insensitive substring of the check number, display number, guest name or room.",
+              "title": "Search"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-staff-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Token"
             }
           },
           {
