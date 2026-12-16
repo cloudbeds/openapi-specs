@@ -35,6 +35,20 @@ info:
     `Authorization: Bearer <token>`.
 
 
+    ## Reservation IDs
+
+
+    For a `reservation`, `entityId` is the public `reservationID` the
+    Reservations API returns. Send it with the header `x-reservation-id-kind:
+    public`, and reservation ids in the response come back in the same form. It
+    is text, such as `1DJEBTKVHN`, and can start with `0`, so keep it as a
+    string.
+
+
+    Without the header, a reservation `entityId` is read as an internal booking
+    id.
+
+
     Download OpenAPI specification:
     [JSON](https://api.cloudbeds.com/attribute-tagging/v1/docs/json) |
     [YAML](https://api.cloudbeds.com/attribute-tagging/v1/docs/yaml)
@@ -3367,6 +3381,10 @@ paths:
           in: query
           name: entityId
           required: false
+          description: "Entity ID. For a `reservation`, the public `reservationID` the
+            Reservations API returns, sent with the header
+            `x-reservation-id-kind: public`; without that header it is read as
+            an internal booking id."
         - schema:
             type: string
             enum:
@@ -3390,7 +3408,9 @@ paths:
             Supported fields and operators:
 
             - `entityId:in:` - comma-separated entity IDs (numeric for numeric
-            types; room keys for `room`)
+            types; room keys for `room`; public `reservationID`s for
+            `reservation` when the request sends `x-reservation-id-kind:
+            public`)
 
             - `entityType:in:<type>` - a single entity type; valid values:
             `guest_profile`, `reservation`, `accommodation_type`, `room`
@@ -3469,6 +3489,10 @@ paths:
                     entityId:
                       type: string
                       pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                      description: "Entity ID. For a `reservation`, the public `reservationID` the
+                        Reservations API returns, sent with the header
+                        `x-reservation-id-kind: public`; without that header it
+                        is read as an internal booking id."
                     entityType:
                       type: string
                       enum:
@@ -3728,6 +3752,10 @@ paths:
                 entityId:
                   type: string
                   pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                  description: "Entity ID. For a `reservation`, the public `reservationID` the
+                    Reservations API returns, sent with the header
+                    `x-reservation-id-kind: public`; without that header it is
+                    read as an internal booking id."
                 entityType:
                   type: string
                   enum:
@@ -3810,6 +3838,10 @@ paths:
                     entityId:
                       type: string
                       pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                      description: "Entity ID. For a `reservation`, the public `reservationID` the
+                        Reservations API returns, sent with the header
+                        `x-reservation-id-kind: public`; without that header it
+                        is read as an internal booking id."
                     entityType:
                       type: string
                       enum:
@@ -4333,6 +4365,10 @@ paths:
                         items:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                       type:
                         type: string
                         enum:
@@ -4404,6 +4440,10 @@ paths:
                     entityId:
                       type: string
                       pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                      description: "Entity ID. For a `reservation`, the public `reservationID` the
+                        Reservations API returns, sent with the header
+                        `x-reservation-id-kind: public`; without that header it
+                        is read as an internal booking id."
                     entityType:
                       type: string
                       enum:
@@ -4673,6 +4713,10 @@ paths:
                         items:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                       type:
                         type: string
                         enum:
@@ -4739,6 +4783,10 @@ paths:
                     entityId:
                       type: string
                       pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                      description: "Entity ID. For a `reservation`, the public `reservationID` the
+                        Reservations API returns, sent with the header
+                        `x-reservation-id-kind: public`; without that header it
+                        is read as an internal booking id."
                     entityType:
                       type: string
                       enum:
@@ -4871,6 +4919,10 @@ paths:
                         items:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                       type:
                         type: string
                         enum:
@@ -4973,6 +5025,10 @@ paths:
                         entityId:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                         entityType:
                           type: string
                           enum:
@@ -5017,6 +5073,10 @@ paths:
                         entityId:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                         entityType:
                           type: string
                           enum:
@@ -5195,6 +5255,10 @@ paths:
                         entityId:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                         entityType:
                           type: string
                           enum:
@@ -5239,6 +5303,10 @@ paths:
                         entityId:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                         entityType:
                           type: string
                           enum:
@@ -5568,6 +5636,10 @@ paths:
                         items:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                       type:
                         type: string
                         enum:
@@ -5670,6 +5742,10 @@ paths:
                         entityId:
                           type: string
                           pattern: ^(?:\d+(?:-\d+)?|[^\s,;:]{1,45})$
+                          description: "Entity ID. For a `reservation`, the public `reservationID` the
+                            Reservations API returns, sent with the header
+                            `x-reservation-id-kind: public`; without that header
+                            it is read as an internal booking id."
                         entityType:
                           type: string
                           enum:
