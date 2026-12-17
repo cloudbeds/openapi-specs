@@ -13726,7 +13726,7 @@ components:
           additionalProperties:
             type: string
         intervals:
-          description: 'List of rate plan intervals. A list replaces all current intervals. Omitted or null leaves the current intervals unchanged; an empty array removes all of them.'
+          description: 'List of rate plan intervals. A list replaces all of the rate plan''s current intervals, across every room type: a current interval left out of the list is removed whatever its dates, including those of room types the list does not mention. To keep an interval, include it in the list. Omitted or null leaves the current intervals unchanged; an empty array removes all of them.'
           type: array
           items:
             $ref: '#/components/schemas/RatePlanIntervalRequestSchema'
@@ -14417,6 +14417,11 @@ components:
             - parent
           example: parent
           nullable: true
+        derivedRatePlansCount:
+          description: 'The number of rate plans derived from this rate plan, at every level: its derived rate plans and the rate plans derived from those. Deleted rate plans are not counted. The filters, search, sort, limit and offset of a list request do not change it.'
+          type: integer
+          minimum: 0
+          example: 3
       type: object
     RatePlanAvailabilityDayResponseSchema:
       required:
@@ -15984,15 +15989,16 @@ components:
         - amount
       properties:
         target:
-          description: 'The type of adjustment to preview.'
+          description: 'The type of adjustment to preview. PRODUCT is an item.'
           type: string
           enum:
             - TAX
             - FEE
             - RATE
             - ROOM_REVENUE
+            - PRODUCT
         token:
-          description: 'Folio adjustment id token, exactly as the save receives it (e.g. ''tax_42'', ''fee_7'', ''rate'', ''roomRevenue_manual'').'
+          description: 'Folio adjustment id token, exactly as the save receives it (e.g. ''tax_42'', ''fee_7'', ''rate'', ''roomRevenue_manual'', ''product_9'').'
           type: string
           example: tax_42
         amount:
@@ -16677,6 +16683,10 @@ components:
           description: 'Transaction type (Purchase, Authorize, or Capture).'
           type: string
           example: Purchase
+        walletType:
+          description: 'Wallet type when the payment is wallet-backed.'
+          type: string
+          nullable: true
       type: object
     SmartPolicyPaymentsResponseSchema:
       required:
@@ -17152,6 +17162,20 @@ components:
           items:
             $ref: '#/components/schemas/LengthOfStayRangeSchema'
       type: object
+    MarkRoomTaxExemptionsRequestSchema:
+      required:
+        - exemptionId
+        - roomIdentifiers
+      properties:
+        exemptionId:
+          description: 'The property''s active tax exemption to mark the rooms with.'
+          type: integer
+        roomIdentifiers:
+          description: 'The reservation''s rooms to mark, by room identifier. All of them are marked, or none.'
+          type: array
+          items:
+            type: string
+      type: object
     MoneyInputSchema:
       required:
         - amount
@@ -17600,6 +17624,33 @@ components:
           type: string
           example: CLVR_SVC_FEE
           nullable: true
+      type: object
+    RoomTaxExemptionListResponseSchema:
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomTaxExemptionSchema'
+      type: object
+    RoomTaxExemptionSchema:
+      required:
+        - roomIdentifier
+        - exemptionId
+        - createdBy
+        - createdAt
+      properties:
+        roomIdentifier:
+          type: string
+        exemptionId:
+          type: integer
+        createdBy:
+          description: 'The user who marked the room.'
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
       type: object
     RoomTotalsResponseSchema:
       required:
