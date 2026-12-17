@@ -3470,9 +3470,10 @@ paths:
           in: header
           name: x-reservation-id-kind
           required: false
-          description: "Which id a reservation `entityId` is: `internal` (default), the
-            myfrontdesk booking id, or `public`, the `reservationID` the
-            Reservations API returns"
+          description: "Which id a reservation `entityId` is, in the request and the
+            response: `internal` (default), the myfrontdesk booking id, or
+            `public`, the `reservationID` the Reservations API returns. Either
+            names the same tag."
       responses:
         "200":
           description: Default Response
@@ -3819,9 +3820,10 @@ paths:
           in: header
           name: x-reservation-id-kind
           required: false
-          description: "Which id a reservation `entityId` is: `internal` (default), the
-            myfrontdesk booking id, or `public`, the `reservationID` the
-            Reservations API returns"
+          description: "Which id a reservation `entityId` is, in the request and the
+            response: `internal` (default), the myfrontdesk booking id, or
+            `public`, the `reservationID` the Reservations API returns. Either
+            names the same tag."
       responses:
         "201":
           description: Default Response
@@ -4220,9 +4222,10 @@ paths:
           in: header
           name: x-reservation-id-kind
           required: false
-          description: "Which id a reservation `entityId` is: `internal` (default), the
-            myfrontdesk booking id, or `public`, the `reservationID` the
-            Reservations API returns"
+          description: "Which id a reservation `entityId` is, in the request and the
+            response: `internal` (default), the myfrontdesk booking id, or
+            `public`, the `reservationID` the Reservations API returns. Either
+            names the same tag."
       responses:
         "204":
           description: Tags successfully deleted
@@ -4421,9 +4424,10 @@ paths:
           in: header
           name: x-reservation-id-kind
           required: false
-          description: "Which id a reservation `entityId` is: `internal` (default), the
-            myfrontdesk booking id, or `public`, the `reservationID` the
-            Reservations API returns"
+          description: "Which id a reservation `entityId` is, in the request and the
+            response: `internal` (default), the myfrontdesk booking id, or
+            `public`, the `reservationID` the Reservations API returns. Either
+            names the same tag."
       responses:
         "200":
           description: Default Response
@@ -4766,9 +4770,10 @@ paths:
           in: header
           name: x-reservation-id-kind
           required: false
-          description: "Which id a reservation `entityId` is: `internal` (default), the
-            myfrontdesk booking id, or `public`, the `reservationID` the
-            Reservations API returns"
+          description: "Which id a reservation `entityId` is, in the request and the
+            response: `internal` (default), the myfrontdesk booking id, or
+            `public`, the `reservationID` the Reservations API returns. Either
+            names the same tag."
       responses:
         "200":
           description: "One entry per distinct requested entity, in request order, zeros
@@ -5006,9 +5011,10 @@ paths:
           in: header
           name: x-reservation-id-kind
           required: false
-          description: "Which id a reservation `entityId` is: `internal` (default), the
-            myfrontdesk booking id, or `public`, the `reservationID` the
-            Reservations API returns"
+          description: "Which id a reservation `entityId` is, in the request and the
+            response: `internal` (default), the myfrontdesk booking id, or
+            `public`, the `reservationID` the Reservations API returns. Either
+            names the same tag."
       responses:
         "201":
           description: Default Response
@@ -5723,9 +5729,10 @@ paths:
           in: header
           name: x-reservation-id-kind
           required: false
-          description: "Which id a reservation `entityId` is: `internal` (default), the
-            myfrontdesk booking id, or `public`, the `reservationID` the
-            Reservations API returns"
+          description: "Which id a reservation `entityId` is, in the request and the
+            response: `internal` (default), the myfrontdesk booking id, or
+            `public`, the `reservationID` the Reservations API returns. Either
+            names the same tag."
       responses:
         "200":
           description: Default Response
@@ -5942,9 +5949,10 @@ paths:
           in: header
           name: x-reservation-id-kind
           required: false
-          description: "Which id a reservation `entityId` is: `internal` (default), the
-            myfrontdesk booking id, or `public`, the `reservationID` the
-            Reservations API returns"
+          description: "Which id a reservation `entityId` is, in the request and the
+            response: `internal` (default), the myfrontdesk booking id, or
+            `public`, the `reservationID` the Reservations API returns. Either
+            names the same tag."
       responses:
         "204":
           description: Tag successfully deleted
