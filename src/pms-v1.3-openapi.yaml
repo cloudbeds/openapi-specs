@@ -3877,8 +3877,9 @@ components:
                         - N/A
                     nullable: true
                 guestEmail:
-                    description: ''
+                    description: 'Guest email. Optional. When omitted or empty, a new guest profile is always created and never matched to an existing guest.'
                     type: string
+                    nullable: true
                 guestPhone:
                     description: ''
                     type: string
@@ -3900,8 +3901,9 @@ components:
                     type: string
                     nullable: true
                 guestCountry:
-                    description: 'ISO-Code for Country (2 characters)'
+                    description: 'Guest address country, ISO 3166-1 alpha-2. Optional; validated when sent.'
                     type: string
+                    nullable: true
                 guestNationality:
                     description: 'Guest nationality (citizenship). ISO-Code for Country (2 characters)'
                     type: string
@@ -6445,8 +6447,9 @@ components:
                                             type: string
                                             format: date
                                         rate:
-                                            description: 'Value of rate which was updated'
+                                            description: 'Value of rate which was updated. Null on an update with origin priceDifferential whose rate was skipped.'
                                             type: number
+                                            nullable: true
                                         maxLos:
                                             description: 'Maximum length of stay for this rate'
                                             type: integer
@@ -6475,6 +6478,49 @@ components:
                                             description: 'Error message'
                                             type: string
                                             nullable: true
+                                        origin:
+                                            description: "Present on an update the job made itself rather than one the request sent. priceDifferential - a price the property's price differentials set from a base room type's price in the request: a room type that follows the base, or another base room type. Absent on the request's own updates. Allowed values: priceDifferential"
+                                            type: string
+                                            nullable: true
+                                        sourceRateID:
+                                            description: 'With origin priceDifferential: rate ID of the base room type whose price in the request this price follows'
+                                            type: string
+                                            nullable: true
+                                        skipped:
+                                            description: "Values of this update that were not stored. Absent when nothing was skipped. On a request's own update, its rate is skipped on the dates where the room type follows a base room type through price differentials; its restrictions are stored as sent, and rate still echoes the sent value. On an update with origin priceDifferential, rate is null and the price was left unchanged"
+                                            type: array
+                                            items:
+                                                type: object
+                                                properties:
+                                                    field:
+                                                        description: 'The field that was not stored. Allowed values: rate'
+                                                        type: string
+                                                    reason:
+                                                        description: 'Why it was not stored. priceDifferential - the room type follows a base room type, so its price comes from the base price in the request. rateZero - the room type has no price on that date, and price differentials do not set a price there. rateOverMax - the price the differential gives is above the maximum rate. More values may be added. Allowed values: priceDifferential, rateZero, rateOverMax'
+                                                        type: string
+                                                    sourceRateID:
+                                                        description: 'With reason priceDifferential: rate ID of the base room type whose price is followed'
+                                                        type: string
+                                                        nullable: true
+                                            nullable: true
+                            priceDifferentialsNotApplied:
+                                description: "Dates of the request where the property's price differentials did not set the prices of the room types that follow a base room type. Absent when there are none"
+                                type: array
+                                items:
+                                    type: object
+                                    properties:
+                                        startDate:
+                                            description: 'First date of the range'
+                                            type: string
+                                            format: date
+                                        endDate:
+                                            description: 'Last date of the range'
+                                            type: string
+                                            format: date
+                                        reason:
+                                            description: "Why. baseRoomsDiffer - the request gave the base room types different prices on these dates, so each was stored as sent. featureOff - price differentials are not available for this property. noBaseRoom - the property has no base room type. todayUnresolved - the property's current date could not be determined; try again. featureOff and noBaseRoom are reported only when the request sent applyPriceDifferentials. More values may be added. Allowed values: baseRoomsDiffer, featureOff, noBaseRoom, todayUnresolved"
+                                            type: string
+                                nullable: true
         GetRatePlansResponse:
             type: object
             properties:
@@ -7400,7 +7446,7 @@ components:
                                     type: string
                                     nullable: true
                                 performed_by_user_id:
-                                    description: "Identifier of the user who performed the cancellation on behalf of the actor, such as a staff user who canceled for the guest. Null when the actor performed it. Also null for every cancellation recorded before this field was added, including those performed on the guest's behalf."
+                                    description: "Identifier of the user who performed the cancellation, such as a staff user who canceled for the guest. It can also name a user who canceled as the actor, the same user as canceled_by_id. Null when no user performed it, and for every cancellation recorded before this field was added, including those performed on the guest's behalf."
                                     type: string
                                     nullable: true
                                 by_employee:
@@ -7408,11 +7454,11 @@ components:
                                     type: boolean
                                     nullable: true
                                 reason_code:
-                                    description: 'Why the reservation was canceled, for system cancellations (payment_expired, card_verification_expired). Null when no reason code applies.'
+                                    description: 'Why the reservation was canceled, as a code: payment_expired or card_verification_expired for system cancellations, canceled_by_guest when a staff user recorded that the guest asked for the cancellation. Null when no reason code applies.'
                                     type: string
                                     nullable: true
                                 reason:
-                                    description: 'Why the reservation was canceled, as text, for example the reason selected when a channel booking was canceled. Null when no reason was given.'
+                                    description: 'Why the reservation was canceled, as text, for example the reason selected when a channel booking was canceled, or the detail a staff user entered with canceled_by_guest. Null when no reason was given.'
                                     type: string
                                     nullable: true
                             nullable: true
