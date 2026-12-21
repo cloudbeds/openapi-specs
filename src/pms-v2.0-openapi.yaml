@@ -836,6 +836,227 @@ paths:
       security:
         -
           default: []
+  /availability/v1/amounts-for-sale:
+    get:
+      tags:
+        - Availability
+      summary: 'Get the operator-set "amount allotted for sale" per date for a room type.'
+      operationId: 'AmountsForSaleController::index'
+      parameters:
+        -
+          name: x-property-id
+          in: header
+          description: 'A numeric, comma-separated string representing the property IDs, sent in the header.'
+          required: true
+          schema:
+            type: string
+            example: '1,2,3'
+        -
+          name: roomTypeId
+          in: query
+          description: 'Room Type ID. (Note: camelCase "roomTypeId" — the legacy v1.1 endpoint used "roomTypeID".)'
+          required: true
+          schema:
+            type: integer
+        -
+          name: startDate
+          in: query
+          description: 'Start date (YYYY-MM-DD).'
+          required: true
+          schema:
+            type: string
+            format: date
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+        -
+          name: endDate
+          in: query
+          description: 'End date (YYYY-MM-DD), inclusive. The range may span at most 366 days.'
+          required: true
+          schema:
+            type: string
+            format: date
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+      responses:
+        '200':
+          description: 'Per-date amounts allotted for sale.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmountsForSaleListResponseSchema'
+        '400':
+          description: 'Bad request response.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponseSchema'
+        '403':
+          description: 'Forbidden response.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenResponseSchema'
+        '500':
+          description: 'Internal server error.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorResponseSchema'
+      security:
+        -
+          default:
+            - 'read:rate'
+    put:
+      tags:
+        - Availability
+      summary: 'Set the absolute "amount allotted for sale" for room types over date intervals (async).'
+      description: 'Intervals must not overlap: each room type/date may appear at most once per request (400 otherwise). A request may carry at most 30 availability entries, 30 intervals in total and 366 days in total across its intervals (400 past any of these). Shares the per-property write-throttle bucket with putRate/patchRate (2,500 requests per 15 minutes where enabled). An optional Idempotency-Key header makes retries safe: a repeat with the same key returns the original job; reuse with a different body on the same property returns 409 (IDEMPOTENCY_KEY_REUSED).'
+      operationId: 'AmountsForSaleController::replace'
+      parameters:
+        -
+          name: x-property-id
+          in: header
+          description: 'A numeric, comma-separated string representing the property IDs, sent in the header.'
+          required: true
+          schema:
+            type: string
+            example: '1,2,3'
+        -
+          name: Idempotency-Key
+          in: header
+          description: 'Optional per-request idempotency key (Stripe / AWS pattern). A repeat with the same key returns the original job; reuse with a different body on the same property returns 409 (IDEMPOTENCY_KEY_REUSED).'
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+            example: req-2026-05-05-2047-9b3f
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AmountsForSalePutRequestSchema'
+      responses:
+        '202':
+          description: 'Update queued; track via getAsyncApiJob.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAcceptedResponseSchema'
+        '400':
+          description: 'Bad request response.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponseSchema'
+        '403':
+          description: 'Forbidden response.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenResponseSchema'
+        '409':
+          description: 'The Idempotency-Key was already used for a different request on this property.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictResponseSchema'
+        '429':
+          description: 'Per-property rate limit exceeded (bucket shared with putRate/patchRate).'
+          headers:
+            Retry-After:
+              description: 'Seconds until the current rate-limit window resets.'
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpErrorResponseSchema'
+        '500':
+          description: 'Internal server error.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorResponseSchema'
+      security:
+        -
+          default:
+            - 'write:rate'
+    patch:
+      tags:
+        - Availability
+      summary: 'Adjust the "amount allotted for sale" by a signed delta, applied atomically server-side (async).'
+      description: 'Intervals must not overlap: each room type/date may appear at most once per request (400 otherwise). A request may carry at most 30 availability entries, 30 intervals in total and 366 days in total across its intervals (400 past any of these). Shares the per-property write-throttle bucket with putRate/patchRate (2,500 requests per 15 minutes where enabled). The Idempotency-Key header is REQUIRED for PATCH (a signed delta is not retry-safe without it; 400 if absent): a repeat with the same key returns the original job; reuse with a different body on the same property returns 409 (IDEMPOTENCY_KEY_REUSED).'
+      operationId: 'AmountsForSaleController::adjust'
+      parameters:
+        -
+          name: x-property-id
+          in: header
+          description: 'A numeric, comma-separated string representing the property IDs, sent in the header.'
+          required: true
+          schema:
+            type: string
+            example: '1,2,3'
+        -
+          name: Idempotency-Key
+          in: header
+          description: 'Per-request idempotency key (Stripe / AWS pattern). Required for PATCH: a signed delta is not retry-safe without it (400 if absent). A repeat with the same key returns the original job; reuse with a different body on the same property returns 409 (IDEMPOTENCY_KEY_REUSED).'
+          required: true
+          schema:
+            type: string
+            maxLength: 255
+            example: req-2026-05-05-2047-9b3f
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AmountsForSalePatchRequestSchema'
+      responses:
+        '202':
+          description: 'Adjustment queued; track via getAsyncApiJob.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAcceptedResponseSchema'
+        '400':
+          description: 'Bad request response (includes a missing Idempotency-Key header).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponseSchema'
+        '403':
+          description: 'Forbidden response.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenResponseSchema'
+        '409':
+          description: 'The Idempotency-Key was already used for a different request on this property.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictResponseSchema'
+        '429':
+          description: 'Per-property rate limit exceeded (bucket shared with putRate/patchRate).'
+          headers:
+            Retry-After:
+              description: 'Seconds until the current rate-limit window resets.'
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpErrorResponseSchema'
+        '500':
+          description: 'Internal server error.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalServerErrorResponseSchema'
+      security:
+        -
+          default:
+            - 'write:rate'
   '/booking-room/v1/{bookingRoomId}/assignable-rooms':
     get:
       tags:
@@ -4070,11 +4291,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/RatePlanResponseSchema'
         '400':
-          description: 'Bad request response.'
+          description: 'Bad request response. Nothing is saved. Each error names the invalid field. The field of an interval starts with the position of the interval in the request, from 0: intervals[2].endDate, intervals[0].days[3], intervals[0].adultDays[3][0].'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/BadRequestResponseSchema'
+              example:
+                message: 'Invalid Request'
+                errors:
+                  - { field: 'intervals[2].endDate', message: 'The end date must be on or after the start date.' }
         '403':
           description: 'Forbidden response.'
           content:
@@ -4254,11 +4479,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/RatePlanResponseSchema'
         '400':
-          description: 'Bad request response.'
+          description: 'Bad request response. Nothing is saved. Each error names the invalid field. The field of an interval starts with the position of the interval in the request, from 0: intervals[2].endDate, intervals[0].days[3], intervals[0].adultDays[3][0].'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/BadRequestResponseSchema'
+              example:
+                message: 'Invalid Request'
+                errors:
+                  - { field: 'intervals[2].endDate', message: 'The end date must be on or after the start date.' }
         '403':
           description: 'Forbidden response.'
           content:
@@ -6738,6 +6967,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AvailabilityUpdatePatchRequestSchema'
+          maxItems: 30
+          minItems: 1
+          example:
+            -
+              roomTypeId: 12345
+              intervals:
+                -
+                  startDate: '2030-01-01'
+                  endDate: '2030-01-07'
+                  amountAllottedForSaleDelta: -2
         testRequest:
           description: 'Mark as test request (honored in non-production only).'
           type: boolean
@@ -6752,6 +6991,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AvailabilityUpdatePutRequestSchema'
+          maxItems: 30
+          minItems: 1
+          example:
+            -
+              roomTypeId: 12345
+              intervals:
+                -
+                  startDate: '2030-01-01'
+                  endDate: '2030-01-07'
+                  amountAllottedForSale: 10
         testRequest:
           description: 'Mark as test request (honored in non-production only).'
           type: boolean
@@ -7911,7 +8160,7 @@ components:
           example: GL-4100
           nullable: true
         taxes:
-          description: 'Tax rows for this line. Each row identifies a configured tax by exactly one of `externalId` / `taxId`; unmatched values are rejected.'
+          description: 'Tax rows for this line. Each row identifies a configured tax by `externalId`, `taxId` or `name` (`name` may accompany `externalId` as a fallback); unmatched values are rejected.'
           type: array
           items:
             $ref: '#/components/schemas/TaxSchema'
@@ -8686,7 +8935,7 @@ components:
               pattern: '^(0|[1-9]\d*)$'
           type: object
     TaxSchema:
-      description: 'A tax row applied to a gratuity, an item, or a service charge. Multiple tax rows per parent object are supported. The tax is identified by exactly one of `externalId` / `taxId` — sending both or neither is rejected.'
+      description: 'A tax row applied to a gratuity, an item, or a service charge. Multiple tax rows per parent object are supported. The tax is identified by `externalId`, `taxId` or `name`. `name` may also accompany `externalId` as a fallback used when the external identifier matches no active tax; it may not be combined with `taxId`.'
       required:
         - amount
       properties:
@@ -8700,6 +8949,11 @@ components:
           type: string
           pattern: '^(0|[1-9]\d*)$'
           example: '29486'
+          nullable: true
+        name:
+          description: 'Tax display name. On a row addressed by `externalId`, a name resolves the tax when the external identifier matches no active tax — the name get-or-creates a dedicated ad-hoc tax, the same way `itemTaxes[].taxName` works on postCustomItem. A name may also be the row''s sole identifier. It may not be combined with `taxId`.'
+          type: string
+          example: 'Sales Tax'
           nullable: true
         amount:
           description: 'Tax amount applied to the parent object — item, fee, service charge or gratuity, whichever this row is nested under. Decimal string in major units of the property currency.'
@@ -8732,6 +8986,26 @@ components:
             taxId:
               type: string
               pattern: '^(0|[1-9]\d*)$'
+            name:
+              type: string
+              pattern: '^\s*$'
+              nullable: true
+          type: object
+        -
+          required:
+            - name
+          properties:
+            externalId:
+              type: string
+              pattern: '^\s*$'
+              nullable: true
+            taxId:
+              type: string
+              pattern: '^\s*$'
+              nullable: true
+            name:
+              type: string
+              pattern: \S
           type: object
     AcceptedResponseSchema: {  }
     BadRequestErrorItemSchema:
@@ -10231,7 +10505,7 @@ components:
           example: '8.00'
           nullable: true
         taxes:
-          description: 'Optional tax rows applied to this gratuity. Each tax follows the item-tax pattern — identify the tax by exactly one of `externalId` / `taxId`; an unmatched value returns TAX_NOT_FOUND.'
+          description: 'Optional tax rows applied to this gratuity. Each tax follows the item-tax pattern — identify the tax by `externalId`, `taxId` or `name` (`name` may accompany `externalId` as a fallback); an unmatched value returns TAX_NOT_FOUND.'
           type: array
           items:
             $ref: '#/components/schemas/TaxSchema'
@@ -12658,12 +12932,6 @@ components:
           type: boolean
           example: false
       type: object
-    CaptureModeSchema:
-      description: 'The capture mode for the payment'
-      type: string
-      enum:
-        - auto
-        - manual
     CreatePaymentRequestSchema:
       required:
         - captureMode
@@ -12673,7 +12941,12 @@ components:
         - redirectUrl
       properties:
         captureMode:
-          $ref: '#/components/schemas/CaptureModeSchema'
+          description: 'Determines the payment capture behavior. ''auto'' captures immediately, ''manual'' authorizes only.'
+          type: string
+          enum:
+            - auto
+            - manual
+          example: auto
         total:
           $ref: '#/components/schemas/MoneySchema'
         redirectUrl:
@@ -12736,7 +13009,12 @@ components:
         - type
       properties:
         type:
-          $ref: '#/components/schemas/PaymentMethodTypeSchema'
+          description: 'The type of payment method. The value determines which sibling field contains the payment method data.'
+          type: string
+          enum:
+            - sdk_token
+            - payment_method_id
+          example: sdk_token
         sdkToken:
           description: 'SDK token (cbpm1_*) generated by the Cloudbeds Payment SDK. Required when type is ''sdk_token''.'
           type: string
@@ -12749,12 +13027,6 @@ components:
           example: 550e8400-e29b-41d4-a716-446655440000
           nullable: true
       type: object
-    PaymentMethodTypeSchema:
-      description: 'The type of payment method'
-      type: string
-      enum:
-        - sdk_token
-        - payment_method_id
     CardDetailsResponseSchema:
       required:
         - last4
@@ -12795,6 +13067,15 @@ components:
               $ref: '#/components/schemas/NextActionResponseSchema'
           nullable: true
           description: 'Next action required, such as a redirect for 3D Secure'
+      type: object
+    CustomPaymentMethodDetailsResponseSchema:
+      required:
+        - code
+      properties:
+        code:
+          description: 'The property''s payment method key, e.g. google_pay or bank_transfer'
+          type: string
+          example: bank_transfer
       type: object
     DuplicatePrecheckMatchSchema:
       description: 'A recent money-moving payment that looks like the one about to be submitted.'
@@ -12881,6 +13162,8 @@ components:
       type: string
       enum:
         - card
+        - cash
+        - custom
     PaymentStatus:
       description: 'The payment status from the payment processor'
       type: string
@@ -12989,6 +13272,12 @@ components:
               $ref: '#/components/schemas/CardDetailsResponseSchema'
           nullable: true
           description: 'Card details when the payment method is a card'
+        custom:
+          oneOf:
+            -
+              $ref: '#/components/schemas/CustomPaymentMethodDetailsResponseSchema'
+          nullable: true
+          description: 'The payment method''s key when the type is custom'
       type: object
     PaymentReferenceNumberResponseSchema:
       required:
@@ -13422,6 +13711,7 @@ components:
       required:
         - startDate
         - endDate
+        - roomTypeId
       properties:
         startDate:
           description: 'Start date of the interval.'
@@ -13429,12 +13719,12 @@ components:
           format: date
           example: '2025-01-27'
         endDate:
-          description: 'End date of the interval.'
+          description: 'End date of the interval, on or after the start date and at most 100 years after it.'
           type: string
           format: date
           example: '2025-02-27'
         name:
-          description: 'Name of the interval. Optional: when omitted, null or empty, the interval is saved without a name and returned with an empty name.'
+          description: 'Name of the interval. Optional: when omitted, null or empty, the interval is saved without a name and returned with an empty name. Characters outside the Basic Multilingual Plane, such as emoji, are not accepted.'
           type: string
           example: 'Winter Season'
           nullable: true
@@ -13443,13 +13733,17 @@ components:
           type: string
           example: '82828'
         minLos:
-          description: 'Minimum length of stay.'
+          description: 'Minimum length of stay. 0 = no restriction.'
           type: integer
+          maximum: 32767
+          minimum: 0
           example: 1
           nullable: true
         maxLos:
-          description: 'Maximum length of stay.'
+          description: 'Maximum length of stay, not less than minLos when both are set. 0 = no restriction.'
           type: integer
+          maximum: 32767
+          minimum: 0
           example: 10
           nullable: true
         eventCode:
@@ -13458,7 +13752,7 @@ components:
           example: '990'
           nullable: true
         days:
-          description: 'Days of the week pricing (0=Sunday, 1=Monday, etc.).'
+          description: 'Days of the week pricing (0=Sunday, 1=Monday, etc.). A price has at most the decimals of the property currency.'
           type: object
           example:
             - 65.5
@@ -13473,7 +13767,7 @@ components:
             type: number
             format: float
         adultDays:
-          description: 'Extra adults pricing (0=Sunday, 1=Monday, etc.).'
+          description: 'Extra adults pricing (0=Sunday, 1=Monday, etc.). A price has at most the decimals of the property currency.'
           type: object
           example:
             -
@@ -13504,7 +13798,7 @@ components:
               type: number
               format: float
         childDays:
-          description: 'Extra children pricing (0=Sunday, 1=Monday, etc.).'
+          description: 'Extra children pricing (0=Sunday, 1=Monday, etc.). A price has at most the decimals of the property currency.'
           type: object
           example:
             -
@@ -13537,11 +13831,13 @@ components:
         cutOff:
           description: 'Cut-off: minimum number of days in advance a booking must be made. 0 = no restriction.'
           type: integer
+          minimum: 0
           example: 3
           nullable: true
         lastMinuteBooking:
           description: 'Last-minute booking: maximum number of days before arrival a booking may be made. 0 = no restriction.'
           type: integer
+          minimum: 0
           example: 1
           nullable: true
         closedToArrival:
@@ -13557,6 +13853,7 @@ components:
         limitToNumberOfRooms:
           description: 'Saleable Accommodations: caps how many rooms of the room type this rate may sell. Null, absent or 0 means no limit — the rate may sell the room type''s full capacity. A value above the room type''s capacity is accepted and stored as sent.'
           type: integer
+          minimum: 0
           example: 5
           nullable: true
         chargeGuestsType:
@@ -14422,6 +14719,24 @@ components:
           type: integer
           minimum: 0
           example: 3
+        derivedRatePlanName:
+          description: 'The names, by language, of the rate plan that this rate plan is derived from. Left out of the response when the rate plan is not derived, when it is derived from the base rate, and when the parent rate plan is deleted or has no name. The filters, search, sort, limit and offset of a list request do not change it.'
+          type: object
+          example:
+            en: 'Standard Rate'
+            es: 'Tarifa Estándar'
+          nullable: true
+          additionalProperties:
+            type: string
+        linkedReservationsCount:
+          description: 'The number of reservations that block the delete of this rate plan. Each reservation is counted once. A delete is refused while the number is above 0.'
+          type: integer
+          minimum: 0
+          example: 2
+        isUsedInAllotmentBlock:
+          description: 'Whether an allotment block uses this rate plan. A delete is refused while it is true.'
+          type: boolean
+          example: false
       type: object
     RatePlanAvailabilityDayResponseSchema:
       required:
@@ -14549,6 +14864,14 @@ components:
         adjustPrice:
           description: 'Whether the guest pays the difference when the assignment changes the rate. Omit it to leave the price decision unanswered — false is an answer, not a default.'
           type: boolean
+          nullable: true
+        blockCapacityMode:
+          description: 'How the group''s allotment block follows a date change that needs more rooms than the block holds free on some of the new nights. `move` carries the stay''s allocation along with it, releasing the nights the stay leaves. `add` grows the block for the new nights and keeps the nights the stay leaves. Send it when the request is answered with BLOCK_CAPACITY_CHOICE_REQUIRED.'
+          type: string
+          enum:
+            - move
+            - add
+          example: move
           nullable: true
       type: object
     UpdateReservationRoomResponseSchema:
@@ -17920,6 +18243,9 @@ tags:
   -
     name: Applications
     description: Applications
+  -
+    name: Availability
+    description: Availability
   -
     name: booking-room
     description: booking-room
