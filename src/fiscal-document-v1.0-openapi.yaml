@@ -1440,6 +1440,36 @@ paths:
         '409':
           $ref: '#/components/responses/409'
 
+  "/fiscal-document/v1/fiscal-documents/receipt/validate-allocations":
+    post:
+      summary: Validate receipt allocations before posting a payment
+      description: Checks the current allocations without creating a receipt or reserving a balance.
+      operationId: validateReceiptAllocations
+      security:
+        - bearerAuth: [ ]
+        - oauth2: [ write:reservation ]
+      tags:
+        - Fiscal Documents
+      parameters:
+        - $ref: "#/components/parameters/propertyIdHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidateReceiptAllocationsRequest"
+      responses:
+        '204':
+          description: The proposed allocations are currently valid
+        '400':
+          description: The proposed allocations are invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        '409':
+          $ref: '#/components/responses/409'
+
   "/fiscal-document/v1/fiscal-documents/simple-receipt":
     post:
       summary: Create simple receipts.
@@ -3323,7 +3353,7 @@ components:
         id: {type: string}
         code:
           type: string
-          enum: [invopop, fonoa, fiskaly, fiscaltrust, moloni, epson, protel, fact, hostkit, fiscobridge, ephyr, digifact, agtech, facturalista, migrate]
+          enum: [invopop, fonoa, fiskaly, fiscaltrust, moloni, epson, protel, fact, hostkit, fiscobridge, ephyr, digifact, agtech, facturalista, hit_cloud, migrate, shub]
         name: {type: string}
         description: {type: string}
         channel:
@@ -4644,6 +4674,23 @@ components:
           type: boolean
           default: false
           description: Indicates this is a handwritten receipt created during POS unavailability. Only allowed for properties with Fiskaltrust integration enabled.
+    ValidateReceiptAllocationsRequest:
+      type: object
+      required: [ sourceId, sourceKind, paymentAmount, allocations ]
+      properties:
+        sourceId:
+          type: integer
+          format: int64
+        sourceKind:
+          $ref: "#/components/schemas/SourceKind"
+        paymentAmount:
+          type: number
+          description: Proposed payment amount in the property's currency, in major currency units.
+        allocations:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ReceiptTransactionAllocation"
     CreateReceiptRequest:
       type: object
       required: [ sourceId, sourceKind ]
@@ -7072,6 +7119,8 @@ components:
           description: Whether field is required
         requiredIf:
           $ref: '#/components/schemas/FieldCondition'
+        visibleIf:
+          $ref: '#/components/schemas/FieldCondition'
         primary:
           type: boolean
           description: Indicates primary tax ID field
@@ -7121,8 +7170,9 @@ components:
         pattern:
           type: string
           description: >-
-            Regex applied to the referenced field's value. The owning field is
-            required only when the referenced value matches this pattern.
+            Regex applied to the referenced field's value. As requiredIf, the
+            owning field is required only when the referenced value matches; as
+            visibleIf, it is shown (and validated and submitted) only then.
           example: "^[^123]"
 
     SelectOption:
