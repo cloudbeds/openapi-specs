@@ -6344,10 +6344,10 @@ components:
                             type: string
                             nullable: true
                         roomRate:
-                            description: 'Base rate for the room, calculated based on the Room Type ID, selected dates, and promo code. This does not include additional guest charges'
+                            description: 'Base rate for the room, calculated based on the Room Type ID, selected dates, and promo code. This does not include additional guest charges. When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                             type: number
                         totalRate:
-                            description: 'Total rate for the room, which includes the base rate (roomRate) plus additional costs for extra guests (adults and children)'
+                            description: 'Total rate for the room, which includes the base rate (roomRate) plus additional costs for extra guests (adults and children). When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                             type: number
                         roomsAvailable:
                             description: 'Number of rooms available, based on the parameters provided'
@@ -6369,7 +6369,7 @@ components:
                                         type: string
                                         format: date
                                     rate:
-                                        description: 'Base rate for the selected date'
+                                        description: 'Base rate for the selected date. When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                                         type: number
                                     totalRate:
                                         description: 'Total rate for the selected date'
@@ -6536,10 +6536,10 @@ components:
                                 description: 'True if this rate is derived from another rate'
                                 type: boolean
                             roomRate:
-                                description: 'Rate for the room, based on the parameters provided'
+                                description: 'Rate for the room, based on the parameters provided. When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                                 type: number
                             totalRate:
-                                description: 'Total rate for the room, based on the parameters provided. Calculated using base rates and additional costs from extra guests.'
+                                description: 'Total rate for the room, based on the parameters provided. Calculated using base rates and additional costs from extra guests. When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                                 type: number
                             roomsAvailable:
                                 description: 'Number of rooms available for the selected date'
@@ -6647,7 +6647,7 @@ components:
                                             type: string
                                             format: date
                                         rateBase:
-                                            description: 'rate for the selected date'
+                                            description: 'rate for the selected date. When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                                             type: number
                                             nullable: true
                                         totalRate:
@@ -9937,7 +9937,7 @@ components:
                                 type: integer
                                 nullable: true
                             roomRate:
-                                description: 'Basic rate for the room, based on the parameters provided. Does not return if roomsAvailable = 0.'
+                                description: 'Basic rate for the room, based on the parameters provided. Does not return if roomsAvailable = 0. When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                                 type: number
                                 nullable: true
                             roomTypeUnits:
@@ -10062,7 +10062,7 @@ components:
                                             items:
                                                 type: string
                                         roomRate:
-                                            description: 'Basic rate for the room, based on the parameters provided'
+                                            description: 'Basic rate for the room, based on the parameters provided. When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                                             type: number
                                         roomRateID:
                                             description: 'Specific Rate ID used for the room type ID'
@@ -10106,7 +10106,7 @@ components:
                                                         format: date
                                                         nullable: true
                                                     rate:
-                                                        description: ''
+                                                        description: 'When the property uses age policies, this is the price for the party sent, including every guest; extra-guest charges are not listed separately.'
                                                         type: number
                                                         nullable: true
                                             nullable: true
@@ -14033,6 +14033,16 @@ paths:
                     required: false
                     in: query
                 -
+                    description: "Ages of the children, one per child, so its length must equal `children`. Used only when the property uses age policies, where each age places the child in the property's child or infant age group. Without `ages`, children are priced in the property's default age group. On a rate that is not priced by age group, ages only identify infants, who are then not charged as children. Ignored for properties not using age policies. Send as `ages[]=4&ages[]=9`, a comma-separated list or a JSON array. Invalid `ages`, a list whose length is not `children` or an age outside every age group, return HTTP 400."
+                    name: ages
+                    schema:
+                        type: array
+                        items:
+                            type: integer
+                    explode: false
+                    required: false
+                    in: query
+                -
                     description: 'If the rates need detailed information'
                     name: detailedRates
                     schema:
@@ -14168,6 +14178,16 @@ paths:
                     name: children
                     schema:
                         type: integer
+                    required: false
+                    in: query
+                -
+                    description: "Ages of the children, one per child, so its length must equal `children`. Used only when the property uses age policies, where each age places the child in the property's child or infant age group. Without `ages`, children are priced in the property's default age group. On a rate that is not priced by age group, ages only identify infants, who are then not charged as children. Ignored for properties not using age policies. Send as `ages[]=4&ages[]=9`, a comma-separated list or a JSON array. Invalid `ages`, a list whose length is not `children` or an age outside every age group, return HTTP 400."
+                    name: ages
+                    schema:
+                        type: array
+                        items:
+                            type: integer
+                    explode: false
                     required: false
                     in: query
                 -
@@ -15350,6 +15370,16 @@ paths:
                     required: false
                     in: query
                 -
+                    description: "Ages of the children, one per child, so its length must equal `children`. Used only when the property uses age policies, where each age places the child in the property's child or infant age group. Without `ages`, children are priced in the property's default age group. On a rate that is not priced by age group, ages only identify infants, who are then not charged as children. Ignored for properties not using age policies. Send as `ages[]=4&ages[]=9`, a comma-separated list or a JSON array. Invalid `ages`, a list whose length is not `children` or an age outside every age group, return HTTP 400. Used only together with the dates and party that return rates."
+                    name: ages
+                    schema:
+                        type: array
+                        items:
+                            type: integer
+                    explode: false
+                    required: false
+                    in: query
+                -
                     description: 'If detailed rates are expected'
                     name: detailedRates
                     schema:
@@ -15483,6 +15513,16 @@ paths:
                     required: true
                     in: query
                 -
+                    description: "Ages of the children, one per child, so its length must equal `children`. Used only when the property uses age policies, where each age places the child in the property's child or infant age group. Without `ages`, children are priced in the property's default age group. On a rate that is not priced by age group, ages only identify infants, who are then not charged as children. Ignored for properties not using age policies. Send as `ages[]=4&ages[]=9`, a comma-separated list or a JSON array. Invalid `ages`, a list whose length is not `children` or an age outside every age group, return HTTP 400."
+                    name: ages
+                    schema:
+                        type: array
+                        items:
+                            type: integer
+                    explode: false
+                    required: false
+                    in: query
+                -
                     description: 'Promotional code'
                     name: promoCode
                     schema:
@@ -15506,7 +15546,7 @@ paths:
                     required: false
                     in: query
                 -
-                    description: 'Sort parameter'
+                    description: 'Sort parameter. For properties using age policies, filtering and sorting use the rate before guest pricing.'
                     name: sort
                     schema:
                         type: string
@@ -15529,14 +15569,14 @@ paths:
                     required: false
                     in: query
                 -
-                    description: 'Minimum daily rate. Used to filter results'
+                    description: 'Minimum daily rate. Used to filter results. For properties using age policies, filtering and sorting use the rate before guest pricing.'
                     name: minRate
                     schema:
                         type: number
                     required: false
                     in: query
                 -
-                    description: 'Maximum daily rate. Used to filter results'
+                    description: 'Maximum daily rate. Used to filter results. For properties using age policies, filtering and sorting use the rate before guest pricing.'
                     name: maxRate
                     schema:
                         type: number
