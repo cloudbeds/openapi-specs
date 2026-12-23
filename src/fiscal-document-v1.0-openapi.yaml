@@ -2353,6 +2353,42 @@ paths:
         - bearerAuth: [ ]
         - oauth2: [ read:reservation ]
 
+  /fiscal-document/v1/fiscalization/migration:
+    post:
+      tags: [Fiscal Connection Config]
+      summary: Switch the property from its legacy integration to fiscalization
+      operationId: startFiscalizationMigration
+      parameters:
+        - $ref: '#/components/parameters/propertyIdHeader'
+      responses:
+        '202':
+          description: The Billing Portal features were switched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiscalizationMigration'
+        '404':
+          description: Billing Portal does not know the property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: No migration is available for the property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Billing Portal failed or is not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      security:
+        - bearerAuth: [ ]
+        - oauth2: [ write:reservation ]
+
   /fiscal-document/v1/fiscalization/providers/{providerId}/linkable-registrations:
     get:
       tags: [Fiscal Connection Config]
@@ -3292,6 +3328,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FiscalizationFlowStatus'
+        migration:
+          allOf:
+            - $ref: '#/components/schemas/FiscalizationMigration'
+          description: A switch from a legacy integration this property can run; absent when none is available
+          x-jackson-json-include-policy: NON_NULL
+
+    FiscalizationMigration:
+      type: object
+      required: [to]
+      properties:
+        to:
+          type: string
+          description: Catalogue provider id the property connects after the switch
 
     FiscalizationFlowStatus:
       type: object
@@ -5431,6 +5480,11 @@ components:
           nullable: true
         dateDisplay:
           $ref: '#/components/schemas/DateDisplay'
+        paymentDateDisplay:
+          allOf:
+            - $ref: '#/components/schemas/PaymentDateDisplay'
+          nullable: true
+          description: Date columns of the payments table. Omitted or null keeps the stored value; same_as_date_display clears it so payments follow dateDisplay.
         lineGroupingSettings:
           $ref: '#/components/schemas/LineGroupingSettings'
           nullable: true
@@ -5993,6 +6047,8 @@ components:
           default: false
         dateDisplay:
           $ref: '#/components/schemas/DateDisplay'
+        paymentDateDisplay:
+          $ref: '#/components/schemas/PaymentDateDisplay'
         lineGroupingSettings:
           $ref: '#/components/schemas/LineGroupingSettings'
           nullable: true
@@ -6540,6 +6596,14 @@ components:
       description: Controls which date columns to show on the document
       default: transaction_date
       enum:
+        - service_date
+        - transaction_date
+        - both
+    PaymentDateDisplay:
+      type: string
+      description: Controls which date columns to show on the payments table; same_as_date_display follows dateDisplay
+      enum:
+        - same_as_date_display
         - service_date
         - transaction_date
         - both
