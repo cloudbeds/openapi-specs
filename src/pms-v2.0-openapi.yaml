@@ -5708,6 +5708,16 @@ components:
               maximum: 10
               minimum: 0
               example: 0
+            childAges:
+              description: 'Age of each child, comma-separated, one whole number per child. Required when `children` is above 0 and the property publishes an `agePolicy` in the response; ignored otherwise. Infants are not counted in `children`: send their ages in `infantAges`. Omitted `children` defaults to the number of ages.'
+              type: string
+              pattern: '^\d{1,2}(,\d{1,2}){0,9}$'
+              example: '5,8'
+            infantAges:
+              description: 'Age of each infant, comma-separated, one whole number per infant. The number of ages is the number of infants, and infants are not counted in `children`. Used only when the property publishes an `agePolicy` in the response; on other properties the ages are ignored and each infant is added to `children`.'
+              type: string
+              pattern: '^\d{1,2}(,\d{1,2}){0,9}$'
+              example: '1'
             currencyCode:
               description: 'ISO 4217 code to price the response in. Omitted, prices are returned in the property''s own currency.'
               type: string
@@ -5726,6 +5736,52 @@ components:
                 - all
               example: all
           type: object
+    AiAvailabilityAgeGroupSchema:
+      description: "An age group as the availability response publishes it, which carries fewer fields than the Age Policy\nAPI's group."
+      required:
+        - id
+        - groupType
+        - minAge
+        - maxAge
+      properties:
+        id:
+          type: string
+          example: '71'
+        groupType:
+          type: string
+          enum:
+            - adult
+            - child
+            - infant
+        minAge:
+          type: integer
+          example: 5
+        maxAge:
+          description: 'Null when the group has no upper age.'
+          type: integer
+          example: 12
+          nullable: true
+      type: object
+    AiAvailabilityAgePolicySchema:
+      description: "The age policy as the availability response publishes it, which carries fewer fields than the Age Policy\nAPI's policy."
+      required:
+        - id
+        - config
+        - extraGuestsConfig
+        - groups
+      properties:
+        id:
+          type: string
+          example: '9100'
+        config:
+          type: string
+        extraGuestsConfig:
+          type: string
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiAvailabilityAgeGroupSchema'
+      type: object
     AiAvailabilityErrorResponseSchema:
       description: 'An error, in the same schema.org vocabulary as a successful response, carrying the standard `code` and per-field `errors` alongside.'
       required:
@@ -5764,7 +5820,7 @@ components:
           type: integer
           example: 400
         code:
-          description: 'Upper-case machine code, as on every Public API error.'
+          description: 'Upper-case machine code, as on every Public API error. A 400 on a property priced by age groups can also be `AGES_REQUIRED` (a child has no age) or `AGE_OUTSIDE_AGE_GROUPS` (an age fits none of the age groups).'
           type: string
           example: INVALID_REQUEST
         errors:
@@ -5784,7 +5840,7 @@ components:
             type: object
       type: object
     AiAvailabilityResponseSchema:
-      description: 'A schema.org `LodgingBusiness` whose `containsPlace` lists every room type that can host the stay, each with an `Offer` per rate plan: the cheapest one, tax-inclusive, plus the other plans unpriced when `ratePlans=all`, or exactly the plans a `rateId` filter names, each priced. Room types with no unit left are omitted rather than marked out of stock. Money is expressed as schema.org `price` (a decimal number) plus `priceCurrency`, not as the Public API minor-unit `amount` object: the document has to validate against the vocabulary AI agents already parse. Decimal places follow the currency (JPY 0, USD 2, BHD 3).'
+      description: 'A schema.org `LodgingBusiness` whose `containsPlace` lists every room type that can host the stay, each with an `Offer` per rate plan: the plan with the lowest stay total before taxes and fees, priced tax-inclusive, plus the other plans unpriced when `ratePlans=all`, or exactly the plans a `rateId` filter names, each priced. Room types with no unit left are omitted rather than marked out of stock. Money is expressed as schema.org `price` (a decimal number) plus `priceCurrency`, not as the Public API minor-unit `amount` object: the document has to validate against the vocabulary AI agents already parse. Decimal places follow the currency (JPY 0, USD 2, BHD 3).'
       required:
         - '@context'
         - '@type'
@@ -5844,6 +5900,11 @@ components:
             currencyCode:
               type: string
               example: USD
+            agePolicy:
+              description: 'Present when the property prices guests by age group. Send `childAges` (one whole-number age per child) and `infantAges` (one per infant) to be quoted; infants are not counted in `children`. Absent otherwise, where ages are ignored.'
+              allOf:
+                -
+                  $ref: '#/components/schemas/AiAvailabilityAgePolicySchema'
           type: object
         containsPlace:
           type: array
@@ -5899,7 +5960,7 @@ components:
           items:
             $ref: '#/components/schemas/AiAvailabilityOfferSchema'
         additionalProperty:
-          description: '`unitsAvailable` (integer) and `policyId` (string, or null when the room type has no policy). Identifiers are strings; only counts and amounts are numbers.'
+          description: '`unitsAvailable` (integer) and `policyId` (string, or null when the room type has no policy). When the response carries an `agePolicy`, also `maxInfants` (integer, null when the room type sets no limit), `infantsCountTowardMaxOccupancy` (boolean) and `infantsIncludedInRate` (integer: infants the rate already includes). Identifiers are strings; only counts and amounts are numbers.'
           type: array
           items:
             required:
@@ -5915,12 +5976,16 @@ components:
                 enum:
                   - unitsAvailable
                   - policyId
+                  - maxInfants
+                  - infantsCountTowardMaxOccupancy
+                  - infantsIncludedInRate
               value:
                 example: '42'
                 nullable: true
                 oneOf:
                   - { type: integer }
                   - { type: string }
+                  - { type: boolean }
             type: object
       type: object
     AiAvailabilityOfferSchema:
@@ -6031,7 +6096,7 @@ components:
           format: date
           example: '2026-05-04'
         url:
-          description: 'Deep link into the booking engine with the stay pre-filled.'
+          description: 'Deep link into the booking engine with the stay pre-filled. For a property priced by age groups and an InStock offer it is the cart link of `potentialAction` without `{ai_source}`, so the ages of the quote are kept.'
           type: string
           format: uri
         potentialAction:
