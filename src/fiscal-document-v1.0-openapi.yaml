@@ -3402,7 +3402,7 @@ components:
         id: {type: string}
         code:
           type: string
-          enum: [invopop, fonoa, fiskaly, fiscaltrust, moloni, epson, protel, fact, hostkit, fiscobridge, ephyr, digifact, agtech, facturalista, hit_cloud, migrate, shub]
+          enum: [invopop, fonoa, fiskaly, fiscaltrust, moloni, epson, protel, fact, hostkit, fiscobridge, ephyr, digifact, agtech, facturalista, hit_cloud, migrate, shub, dora]
         name: {type: string}
         description: {type: string}
         channel:
