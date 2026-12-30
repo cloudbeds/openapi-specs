@@ -797,6 +797,8 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/FiscalDocumentTransactionsPaginated"
+        '404':
+          description: The document does not exist
   "/fiscal-document/v1/fiscal-documents/{id}/transactions/summary":
     get:
       summary: Get totals of transactions for a given fiscal document id
@@ -830,6 +832,8 @@ paths:
           description: |
             The document's transactions are being reconciled. The totals are not safe to act on yet —
             retry the request.
+        '404':
+          description: The document does not exist
   "/fiscal-document/v1/fiscal-documents/{id}/recipients":
     get:
       summary: Get list of recipients associated to the fiscal document
@@ -852,6 +856,191 @@ paths:
                 type: array
                 items:
                   "$ref": "#/components/schemas/FiscalDocumentRecipient"
+  /fiscal-document/v1/fiscal-documents/exports/count:
+    post:
+      operationId: countFiscalDocumentExport
+      tags: [Fiscal Document Exports]
+      summary: Count the documents matching an export selection
+      security:
+        - bearerAuth: []
+        - oauth2: [read:reservation]
+      parameters:
+        - $ref: "#/components/parameters/propertyIdHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FiscalDocumentExportSelection"
+      responses:
+        '200':
+          description: Matching count and configured limits, including when the count exceeds the maximum
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalDocumentExportCount"
+        '400':
+          description: Invalid selection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        '403':
+          description: Bulk fiscal document PDF export is disabled for the property
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /fiscal-document/v1/fiscal-documents/exports:
+    get:
+      operationId: listFiscalDocumentExports
+      tags: [Fiscal Document Exports]
+      summary: List up to 20 non-expired export jobs for the requester, newest first
+      security:
+        - bearerAuth: []
+        - oauth2: [read:reservation]
+      parameters:
+        - $ref: "#/components/parameters/propertyIdHeader"
+      responses:
+        '200':
+          description: Recent export jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FiscalDocumentExportSummary"
+    post:
+      operationId: createFiscalDocumentExport
+      tags: [Fiscal Document Exports]
+      summary: Download or queue an export of primary fiscal document PDFs
+      security:
+        - bearerAuth: []
+        - oauth2: [read:reservation]
+      parameters:
+        - $ref: "#/components/parameters/propertyIdHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFiscalDocumentExportRequest"
+      responses:
+        '200':
+          $ref: "#/components/responses/FiscalDocumentExportAttachment"
+        '202':
+          description: Export queued for the authenticated requester
+          headers:
+            Location:
+              description: Path to the export status resource
+              schema:
+                type: string
+        '400':
+          description: Invalid, empty, or over-limit selection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        '403':
+          description: Bulk fiscal document PDF export is disabled for the property
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        '429':
+          description: The property has reached its limit of queued or processing exports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /fiscal-document/v1/fiscal-documents/exports/email:
+    post:
+      operationId: emailFiscalDocumentExport
+      tags: [Fiscal Document Exports]
+      summary: Queue one email containing the selected primary fiscal document PDFs as a ZIP
+      security:
+        - bearerAuth: []
+        - oauth2: [write:reservation]
+      parameters:
+        - $ref: "#/components/parameters/propertyIdHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailFiscalDocumentExportRequest"
+      responses:
+        '202':
+          description: Email export queued for the authenticated requester; inspect the job for preparation or send failures
+          headers:
+            Location:
+              description: Path to the export status resource
+              schema:
+                type: string
+        '400':
+          description: Invalid recipients, subject, selection, period, or document count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        '403':
+          description: Bulk PDF export is disabled or the requester is not allowed to send email
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        '429':
+          description: The property has reached its limit of queued or processing exports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /fiscal-document/v1/fiscal-documents/exports/{jobId}:
+    get:
+      operationId: getFiscalDocumentExport
+      tags: [Fiscal Document Exports]
+      summary: Get the status of an export owned by the authenticated requester
+      security:
+        - bearerAuth: []
+        - oauth2: [read:reservation]
+      parameters:
+        - $ref: "#/components/parameters/propertyIdHeader"
+        - $ref: "#/components/parameters/fiscalDocumentExportJobId"
+      responses:
+        '200':
+          description: Export status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalDocumentExportStatus"
+        '404':
+          description: Export not found, not owned by requester, or expired
+  /fiscal-document/v1/fiscal-documents/exports/{jobId}/download:
+    get:
+      operationId: downloadFiscalDocumentExport
+      tags: [Fiscal Document Exports]
+      summary: Download a completed export owned by the authenticated requester
+      security:
+        - bearerAuth: []
+        - oauth2: [read:reservation]
+      parameters:
+        - $ref: "#/components/parameters/propertyIdHeader"
+        - $ref: "#/components/parameters/fiscalDocumentExportJobId"
+      responses:
+        '200':
+          $ref: "#/components/responses/FiscalDocumentExportAttachment"
+        '404':
+          description: Export not found, not owned by requester, or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        '409':
+          description: Export is not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   '/fiscal-document/v1/fiscal-documents/{id}/download':
     get:
       summary: Download fiscal document
@@ -3136,6 +3325,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalRoutingListResponse'
+        '400':
+          description: 'A rule names an unknown channel or flow, a connection that cannot serve it, or a connection for a flow that follows another flow'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
           description: 'A connection in the routing rules is not on the property, or its provider is not in the catalogue'
           content:
@@ -3178,6 +3373,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiscalRoutingRule'
+        '400':
+          description: 'The channel or flow is unknown, the connection cannot serve it, or a connection was sent for a flow that follows another flow'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
           description: 'The connection for the rule is not on the property, or its provider is not in the catalogue'
           content:
@@ -3228,7 +3429,33 @@ components:
       schema:
         type: string
         minLength: 1
+    fiscalDocumentExportJobId:
+      name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
+    FiscalDocumentExportAttachment:
+      description: Export attachment containing the available PDFs
+      headers:
+        Content-Disposition:
+          schema:
+            type: string
+        X-Missing-Document-Count:
+          description: Number of selected documents skipped
+          schema:
+            type: integer
+        X-Missing-Document-Ids:
+          description: Comma-separated IDs of skipped documents; included for synchronous exports with skips
+          schema:
+            type: string
+      content:
+        application/zip:
+          schema:
+            type: string
+            format: binary
     409:
       description: Conflict
       content:
@@ -3248,6 +3475,118 @@ components:
           schema:
             $ref: '#/components/schemas/ApiError'
   schemas:
+    FiscalDocumentExportSelection:
+      type: object
+      description: >
+        Exactly one of documentIds or filters must be provided. Filter selections require one complete creation date
+        range in chronological order: createdAtPropertyTimezoneFrom/To (inclusive property days) or createdAtFrom/To
+        (inclusive timestamps). Their property-local dates (or the earliest and latest
+        selected document creation dates for an ID export) must fit in one calendar month: the last day must
+        precede the first day plus one calendar month, clamped to the last day of the target month if necessary.
+      properties:
+        documentIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            pattern: '^[1-9][0-9]{0,18}$'
+        filters:
+          $ref: "#/components/schemas/FiscalDocumentFilters"
+    CreateFiscalDocumentExportRequest:
+      type: object
+      required: [selection]
+      properties:
+        selection:
+          $ref: "#/components/schemas/FiscalDocumentExportSelection"
+    EmailFiscalDocumentExportRequest:
+      type: object
+      required: [selection, recipients, subject]
+      properties:
+        selection:
+          $ref: "#/components/schemas/FiscalDocumentExportSelection"
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+            format: email
+            maxLength: 254
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 998
+    FiscalDocumentExportCount:
+      type: object
+      required: [count, syncLimit, maxLimit]
+      properties:
+        count:
+          type: integer
+          format: int64
+        syncLimit:
+          type: integer
+        maxLimit:
+          type: integer
+        createdFrom:
+          type: string
+          format: date
+          nullable: true
+          description: Earliest creation date in the property timezone for an explicit selection
+        createdTo:
+          type: string
+          format: date
+          nullable: true
+          description: Latest creation date in the property timezone for an explicit selection
+    FiscalDocumentExportStatus:
+      type: object
+      required: [jobId, state, documentCount, missingDocumentIds]
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [QUEUED, PROCESSING, READY, SENT, FAILED]
+        documentCount:
+          type: integer
+        missingDocumentIds:
+          type: array
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+        failureReason:
+          type: string
+    FiscalDocumentExportSummary:
+      type: object
+      required: [jobId, state, documentCount, missingDocumentCount, createdAt, filename, email]
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [QUEUED, PROCESSING, READY, SENT, FAILED]
+        email:
+          type: boolean
+          description: Whether this job emails the ZIP instead of producing a downloadable file
+        failureReason:
+          type: string
+          nullable: true
+          description: Export failure reason; email size and empty-PDF failures use EMAIL_ATTACHMENT_TOO_LARGE or NO_PDFS
+        documentCount:
+          type: integer
+        missingDocumentCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        filename:
+          type: string
     AnyValue:
       description: 'Can be any of supported OpenApi types.'
     ProviderOptionsReplaceRequest:
@@ -6312,6 +6651,10 @@ components:
           type: string
         errorDetails:
           type: string
+        exportLimit:
+          type: integer
+          description: Maximum number of documents per export; present for EXPORT_LIMIT_EXCEEDED.
+          x-jackson-json-include-policy: NON_NULL
         errors:
           type: array
           description: Field-level validation errors; present when a registration fails validation.
@@ -6676,6 +7019,14 @@ components:
           type: string
           format: date-time
           description: Creation date-time range end
+        createdAtPropertyTimezoneFrom:
+          type: string
+          format: date
+          description: Include documents created at or after the start of this day in the property's timezone.
+        createdAtPropertyTimezoneTo:
+          type: string
+          format: date
+          description: Include documents created before the start of the following day in the property's timezone.
         invoiceDateFrom:
           deprecated: true
           type: string
