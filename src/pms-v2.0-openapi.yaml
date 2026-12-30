@@ -5363,11 +5363,6 @@ components:
               minAge: 0
               maxAge: 17
               otaGroupFallback: true
-        countsTowardBaseOccupancy:
-          description: 'Whether guests under this age policy count toward base occupancy.'
-          type: boolean
-          example: false
-          nullable: true
       type: object
     AgePolicyPatchRequestSchema:
       required:
@@ -5394,11 +5389,6 @@ components:
             - per_age_group
             - per_each_guest
           example: per_age_group
-          nullable: true
-        countsTowardBaseOccupancy:
-          description: 'Whether guests under this age policy count toward base occupancy.'
-          type: boolean
-          example: false
           nullable: true
       type: object
     AgePolicyUpdateRequestSchema:
@@ -5465,11 +5455,6 @@ components:
               maxAge: 17
               applyRateFromId: group-1
               otaGroupFallback: true
-        countsTowardBaseOccupancy:
-          description: 'Whether guests under this age policy count toward base occupancy.'
-          type: boolean
-          example: false
-          nullable: true
       type: object
     PricingCreateRequestSchema:
       required:
@@ -5592,9 +5577,6 @@ components:
           type: string
         extraGuestsConfig:
           type: string
-        countsTowardBaseOccupancy:
-          description: 'Whether guests under this age policy count toward base occupancy.'
-          type: boolean
         groups:
           type: array
           items:
@@ -7626,7 +7608,7 @@ components:
           minLength: 1
           example: 'Tower — Low Floors'
         unitIds:
-          description: 'Units placed in this section, in order. A unit may appear in only one section, and a bed must sit in the same section as its dorm — placing the dorm alone brings its beds along, which is the normal case. At most 20,000 unit ids across the whole definition; the ceiling is on the definition, not on one section, so it cannot be expressed as `maxItems` here.'
+          description: 'Units placed in this section, in order. A unit may appear in only one section. Beds can be placed individually; a legacy dorm entry brings along any of its beds not explicitly placed. At most 20,000 unit ids across the whole definition; the ceiling is on the definition, not on one section, so it cannot be expressed as `maxItems` here.'
           type: array
           items:
             type: string
@@ -7660,7 +7642,7 @@ components:
           example: 8f3k2
       type: object
     GetViewLayoutRequestSchema:
-      description: "Parameters for resolving a view into a layout.\n\n`filters` and `date` travel together: a day-scoped filter (`busy`) needs the day it is\nevaluated against, while a structural one (`kind`, `attributeIds`) does not. `revision` selects a\nspecific revision instead of the published resolution."
+      description: "Parameters for resolving a view into a layout.\n\n`filters` and `date` travel together: a day-scoped filter (`busy`) needs the day it is\nevaluated against, while a structural one (`kind`, `privacy`, `attributeIds`) does not. `revision` selects a\nspecific revision instead of the published resolution."
       required:
         - viewId
       type: object
@@ -7911,6 +7893,8 @@ components:
         - restrictions
         - relations
         - sectionId
+        - privacy
+        - parentRoomLabel
       properties:
         id:
           description: 'PMS room identifier.'
@@ -7947,6 +7931,17 @@ components:
           description: 'The section this unit renders under.'
           type: string
           example: sec_a1
+        privacy:
+          description: 'Explicit accommodation type privacy.'
+          type: string
+          enum:
+            - private
+            - shared
+          nullable: true
+        parentRoomLabel:
+          description: 'Parent room label for a bed in an organized dorm.'
+          type: string
+          nullable: true
       type: object
     UnitRestrictionResponseSchema:
       description: 'Generic `{type, value}` so a new restriction kind is a new value, not a new shape.'
@@ -16127,6 +16122,17 @@ components:
           type: string
           example: '2026-07-09 13:30'
       type: object
+    AppliedPaymentPreviewInputSchema:
+      required:
+        - amount
+      properties:
+        amount:
+          oneOf:
+            -
+              $ref: '#/components/schemas/SmartPolicyMoneyInputSchema'
+          nullable: true
+          description: 'Amount of the payment that staff apply to the scheduled payments.'
+      type: object
     CreatePolicyExceptionRequestSchema:
       required:
         - name
@@ -16415,7 +16421,7 @@ components:
           nullable: true
       type: object
     PreviewAdjustmentRequestSchema:
-      description: 'Provide exactly one of adjustment, addedRoomRevenue, addedTaxFee, addedItem or addedItems.'
+      description: 'Provide exactly one of adjustment, addedRoomRevenue, addedTaxFee, addedItem, addedItems or appliedPayment.'
       required:
         - reservationId
       properties:
@@ -16455,6 +16461,12 @@ components:
           maxItems: 50
           minItems: 1
           nullable: true
+        appliedPayment:
+          oneOf:
+            -
+              $ref: '#/components/schemas/AppliedPaymentPreviewInputSchema'
+          nullable: true
+          description: 'A manual payment that staff apply to the scheduled payments.'
       type: object
       example:
         reservationId: '12345'
@@ -16927,6 +16939,8 @@ components:
         newReservationTotal:
           $ref: '#/components/schemas/MoneySchema'
         excludedItemsTotal:
+          $ref: '#/components/schemas/MoneySchema'
+        amountToCollectManually:
           $ref: '#/components/schemas/MoneySchema'
         alreadyPaid:
           $ref: '#/components/schemas/MoneySchema'
